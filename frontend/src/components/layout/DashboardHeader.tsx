@@ -2,7 +2,9 @@ import { AudioLines, Clapperboard, Radio } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { switchDataMode } from '../../engine/sourceManager'
 import { useVegaStore } from '../../store/useVegaStore'
+import { publicDemo } from '../../engine/publicDemo'
 import { PresenterBar } from './PresenterBar'
+import { PublicDemoControls } from './PublicDemoControls'
 import { TelemetryStrip } from './TelemetryStrip'
 import { VegaBrand } from './VegaBrand'
 
@@ -35,11 +37,13 @@ export function DashboardHeader({ onRecenter, onHeightChange }: DashboardHeaderP
             <VegaBrand onRecenter={onRecenter} />
             <span className="flight-kicker">Operations<br />workspace</span>
           </div>
-          <div className="flight-header-actions">
-            <button type="button" className="flight-button" onClick={() => switchDataMode(simulated ? 'LIVE' : 'SIMULATED')}>
-              {simulated ? <Radio size={14} aria-hidden="true" /> : <Clapperboard size={14} aria-hidden="true" />}
-              {simulated ? 'Switch to live' : 'Load demo'}
-            </button>
+          <div className="flight-header-actions flex-wrap">
+            {publicDemo ? <PublicDemoControls /> : (
+              <button type="button" className="flight-button" onClick={() => switchDataMode(simulated ? 'LIVE' : 'SIMULATED')}>
+                {simulated ? <Radio size={14} aria-hidden="true" /> : <Clapperboard size={14} aria-hidden="true" />}
+                {simulated ? 'Switch to live' : 'Load demo'}
+              </button>
+            )}
             <button type="button" className="flight-button" onClick={() => openObserver(true)}>
               <AudioLines size={14} aria-hidden="true" /> Observer <kbd>⌘/Ctrl K</kbd>
             </button>
@@ -47,7 +51,7 @@ export function DashboardHeader({ onRecenter, onHeightChange }: DashboardHeaderP
         </header>
       )}
       {!wardenActive && showTelemetry && <TelemetryStrip />}
-      <PresenterBar />
+      {!publicDemo && <PresenterBar />}
     </div>
   )
 }

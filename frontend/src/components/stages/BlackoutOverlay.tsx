@@ -1,7 +1,8 @@
 import { AlertOctagon, ArrowLeft, ShieldAlert, ShieldCheck, Terminal } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { vegaSource } from '../../engine/sourceManager'
+import { publicDemo } from '../../engine/publicDemo'
+import { resetPublicDemo, vegaSource } from '../../engine/sourceManager'
 import { isWardenApprovalExpired, isWardenApprovalPending } from '../../engine/wardenApproval'
 import { useVegaStore } from '../../store/useVegaStore'
 import { VegaCoreMark } from '../layout/VegaCoreMark'
@@ -79,9 +80,17 @@ export function BlackoutOverlay() {
               <span className="flight-kicker">05 / Warden</span>
               <span className="warden-protocol">Blackout protocol</span>
             </div>
-            <button type="button" onClick={() => setStage('council')} className="flight-button">
-              <ArrowLeft aria-hidden="true" size={14} /> Council
-            </button>
+            <div className="flight-header-actions flex-wrap">
+              {publicDemo && (
+                <>
+                  <span className="flight-kicker">Demo · Synthetic telemetry</span>
+                  <button type="button" onClick={resetPublicDemo} className="flight-button">Reset demo</button>
+                </>
+              )}
+              <button type="button" onClick={() => setStage('council')} className="flight-button">
+                <ArrowLeft aria-hidden="true" size={14} /> Council
+              </button>
+            </div>
           </header>
 
           <div className="warden-workspace">

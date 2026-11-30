@@ -9,6 +9,7 @@ class MockScenarioSource implements VegaDataSource {
   private ttlTimerId: number | null = null
   private ambientTimerId: number | null = null
   private containmentTimers: number[] = []
+  private observerTimers = new Set<number>()
   private emittedEvents = new Set<string>()
   private emittedFindings = new Set<string>()
   private emittedCouncil = false
@@ -54,6 +55,8 @@ class MockScenarioSource implements VegaDataSource {
       this.ambientTimerId = null
     }
     this.clearContainmentTimers()
+    this.observerTimers.forEach((id) => window.clearTimeout(id))
+    this.observerTimers.clear()
   }
 
   reset(scenarioId?: ScenarioId) {
@@ -284,7 +287,8 @@ class MockScenarioSource implements VegaDataSource {
       matched = sc.observerPresets[0]
     }
 
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
+      this.observerTimers.delete(timer)
       useVegaStore.getState().addObserverMessage({
         id: `vega-${Date.now()}`,
         role: 'vega',
@@ -293,6 +297,7 @@ class MockScenarioSource implements VegaDataSource {
         timestamp: new Date().toISOString().slice(11, 19) + 'Z',
       })
     }, 260)
+    this.observerTimers.add(timer)
   }
 
   private resetState(scenarioId: ScenarioId) {

@@ -9,6 +9,7 @@ import { BlackoutOverlay } from './components/stages/BlackoutOverlay'
 import { CouncilView } from './components/stages/CouncilView'
 import { GhostProtocolPanel } from './components/stages/GhostProtocolPanel'
 import { PanopticonCanvas, type PanopticonHandle } from './components/stages/PanopticonCanvas'
+import { publicDemo } from './engine/publicDemo'
 import { switchDataMode, vegaSource } from './engine/sourceManager'
 import { useVegaStore } from './store/useVegaStore'
 import './flight.css'
@@ -29,8 +30,9 @@ export function App() {
   }, [wardenDecisionId, setStage])
 
   useEffect(() => {
-    // A backend restart should not leave an open dashboard stuck in replay mode.
-    switchDataMode('LIVE', true)
+    // The public build never connects to a live backend; local builds still start live.
+    if (publicDemo) vegaSource.start('benign-control')
+    else switchDataMode('LIVE', true)
     return () => vegaSource.stop()
   }, [])
 
@@ -40,7 +42,7 @@ export function App() {
         e.preventDefault()
         const current = useVegaStore.getState().observerOpen
         useVegaStore.getState().setObserverOpen(!current)
-      } else if (e.shiftKey && e.key.toLowerCase() === 'd') {
+      } else if (!publicDemo && e.shiftKey && e.key.toLowerCase() === 'd') {
         e.preventDefault()
         const current = useVegaStore.getState().presenterOpen
         useVegaStore.getState().setPresenterOpen(!current)

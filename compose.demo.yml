@@ -1,0 +1,20 @@
+services:
+  vega-demo:
+    build: ./frontend
+    restart: unless-stopped
+    networks:
+      - proxy
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "${TRAEFIK_NETWORK:?Set the existing Traefik Docker network name}"
+      traefik.http.routers.vega-demo.rule: "Host(`${VEGA_DEMO_HOST:-vega.looosid.com}`)"
+      traefik.http.routers.vega-demo.entrypoints: "${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}"
+      traefik.http.routers.vega-demo.tls: "true"
+      traefik.http.routers.vega-demo.tls.certresolver: "${TRAEFIK_CERT_RESOLVER:?Set your Traefik TLS certificate resolver name}"
+      traefik.http.routers.vega-demo.service: "vega-demo"
+      traefik.http.services.vega-demo.loadbalancer.server.port: "8080"
+
+networks:
+  proxy:
+    external: true
+    name: "${TRAEFIK_NETWORK:?Set the existing Traefik Docker network name}"
