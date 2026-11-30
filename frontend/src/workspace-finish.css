@@ -1,0 +1,166 @@
+/* One continuous workspace: rules indicate reading order, fills indicate interaction. */
+.flight-shell {
+  --workspace-ink: #f2ebe0;
+  --workspace-muted: #b0a69a;
+  --workspace-rule: #bba88e2e;
+  --workspace-gutter: clamp(16px, 2.15vw, 32px);
+  --workspace-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+.flight-header, .flight-metrics, .flight-recorder {
+  background: #151413;
+  border-color: var(--workspace-rule);
+}
+.flight-header { padding-inline: var(--workspace-gutter); border-bottom: 0; }
+.flight-metrics { padding-inline: var(--workspace-gutter); }
+.flight-metric { border-right: 0; padding-inline: 0; }
+.flight-metric:first-child { padding-inline: 0; }
+.flight-metrics dl { gap: clamp(18px, 2.6vw, 40px); }
+.flight-metric dt, .flight-kicker { color: var(--workspace-muted); }
+.flight-button {
+  border-radius: 999px;
+  background: transparent;
+  padding-inline: 12px;
+  border-color: var(--workspace-rule);
+  transition: background-color .22s var(--workspace-ease), border-color .22s var(--workspace-ease), transform .22s var(--workspace-ease);
+}
+.flight-button:enabled:active { transform: translateY(1px); }
+.flight-wave { background: linear-gradient(transparent 49%, #bba88e35 49% 52%, transparent 52%); }
+.flight-wave button span { border-radius: 3px; }
+
+/* Panopticon: the rail is a margin, not a second canvas. */
+.flight-shell main:has(.flight-plot[data-workspace='true']) {
+  background: radial-gradient(ellipse at 62% 51%, #22211d 0, #161513 48%, #101010 89%);
+}
+.flight-plot[data-workspace='true'], .flight-rail { background: transparent; }
+.flight-rail { border-right-color: var(--workspace-rule); }
+.flight-rail-head, .flight-rail-foot { border: 0; }
+.flight-rail-head { padding-inline: var(--workspace-gutter); }
+.flight-rail-heading h2 { color: var(--workspace-ink); }
+.flight-count { border: 0; padding-inline: 0; }
+.flight-rail-empty, .flight-rail-foot { padding-inline: var(--workspace-gutter); }
+.flight-rail-empty > div { min-width: 0; }
+.flight-rail-empty .flight-button { max-width: 100%; white-space: normal; text-align: left; }
+.flight-rail-foot { color: var(--workspace-muted); }
+.flight-queue button {
+  border-bottom-color: var(--workspace-rule);
+  padding-inline: calc(var(--workspace-gutter) - 2px) var(--workspace-gutter);
+}
+.flight-queue button:is(:hover, [aria-pressed='true']) {
+  background: linear-gradient(90deg, #ffbd7919, transparent);
+}
+.flight-plot-header h1 { font-size: clamp(27px, 3.4vw, 48px); color: var(--workspace-ink); }
+.flight-node:not(.vega-core) {
+  border-color: transparent;
+  border-radius: 999px;
+  background: #1a1815dd;
+  transition: background-color .25s var(--workspace-ease), border-color .25s var(--workspace-ease), opacity .25s var(--workspace-ease);
+}
+.flight-node:not(.vega-core) > div:first-of-type { border-radius: 50%; background: #bba88e15; }
+.flight-node:not(.vega-core) [title] { background: transparent; color: #b8ada0; }
+.flight-node:not(.vega-core)[data-alert='true'] { background: #38231f; }
+.flight-node:not(.vega-core):is(:hover, :focus-visible, [data-inspected='true']) { border-color: var(--flight-amber); background: #332a21; }
+
+/* Council: an editorial transcript. Oracle's temporary tarot faces still animate. */
+.council-screen {
+  background: radial-gradient(ellipse at 79% 18%, #251d2aee, #191619fa 60%, #151413 100%);
+  overscroll-behavior: contain;
+  backdrop-filter: none;
+}
+.council-heading, .council-reading { column-gap: clamp(20px, 4vw, 58px); }
+.council-heading h1 {
+  max-width: 26ch;
+  margin-block: 10px 8px;
+  color: var(--workspace-ink);
+  font: 400 clamp(21px, 2.55vw, 36px)/1.2 var(--font-display);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.council-heading p { color: var(--workspace-muted); }
+.council-actions button {
+  border-radius: 999px;
+  border-color: var(--workspace-rule);
+  background: transparent;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.council-actions button:hover { border-color: currentColor; }
+.council-reading { margin-top: clamp(24px, 4vw, 50px); row-gap: 34px; }
+.council-reading > :is(.council-handoff, [data-oracle-panel]) {
+  min-width: 0;
+  padding: 0 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.council-reading > div > header {
+  border-bottom-color: var(--workspace-rule);
+  white-space: normal;
+  overflow: visible;
+}
+.council-reading > div > header > h2 { white-space: normal; }
+.council-reading :is(.text-slate-500, .text-slate-600) { color: #a297a7; }
+.council-reading h3, .council-heading h1 { overflow-wrap: anywhere; }
+.council-handoff h3 { font-size: clamp(17px, 1.5vw, 23px); line-height: 1.25; color: var(--workspace-ink); }
+.council-handoff p { max-width: 58ch; font-size: 13px; }
+.council-citation { border: 0; border-radius: 999px; color: #dfc9ed; background: #cfb0e113; padding: 5px 9px; cursor: pointer; }
+.council-citation:hover { background: #cfb0e12b; }
+.oracle-verdict { padding-inline: 0; color: #c2adce; font-size: clamp(15px, 1.45vw, 21px); }
+.council-reading [data-oracle-panel] section h3 { color: #c8b7d1; }
+.council-reading [data-oracle-panel] section .absolute.h-px { background: var(--workspace-rule); }
+.oracle-card-face, .oracle-card-back { border-color: #544259; background: #28212b; }
+.oracle-card-back { background: linear-gradient(130deg, #392a41, #211b25); }
+
+/* Warden: a single blackout field around the existing eye, then a ruled ledger. */
+.warden-header { background: #181414f0; border-color: var(--workspace-rule); box-shadow: none; }
+.warden-protocol { border-left: 0; padding-left: 3px; }
+.warden-mode { padding-inline: 0; border: 0; background: transparent; }
+.warden-mode > span { border-radius: 50%; }
+.warden-readout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 9px clamp(14px, 3vw, 36px);
+  margin-block: 30px 26px;
+  padding-block: 14px;
+  border: 0;
+  border-block: 1px solid var(--workspace-rule);
+  background: transparent;
+}
+.warden-readout > div, .warden-readout > div + div, .warden-readout > div:last-child { padding: 0; border: 0; }
+.warden-detail-grid { column-gap: clamp(24px, 5vw, 70px); row-gap: 28px; }
+.warden-detail { border: 0; padding: 0; background: transparent; }
+.warden-detail-bar { padding-bottom: 9px; border-bottom: 1px solid var(--workspace-rule); }
+.warden-detail-heading { color: var(--workspace-ink); font-size: 17px; }
+.warden-detail-heading span { border-left: 0; }
+.warden-jev { border: 0; border-left: 1px solid var(--workspace-rule); background: transparent; }
+.warden-audit { scrollbar-color: #684a42 transparent; }
+
+@media (min-width: 1024px) {
+  .council-reading { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .council-reading > :is(.council-handoff, [data-oracle-panel]) { grid-column: auto; }
+}
+@media (max-width: 959px) {
+  .flight-rail { border-bottom-color: var(--workspace-rule); }
+  .flight-queue li { border-right: 0; }
+  .flight-queue button { padding-inline: var(--workspace-gutter); border-bottom: 0; }
+  .flight-plot-header { left: var(--workspace-gutter); }
+}
+@media (max-width: 650px) {
+  .warden-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .warden-readout > div:last-child { padding-top: 4px; }
+}
+@media (max-width: 520px) {
+  .flight-header { padding-inline: 12px; }
+  .flight-button, .council-actions button { min-height: 44px; }
+  .flight-rail-empty { padding-block: 4px; }
+  .flight-rail-empty .flight-button { margin-top: 2px; }
+  .council-heading h1 { max-width: 24ch; }
+  .council-reading > div > header { flex-wrap: wrap; }
+  .council-reading > div > header > span { max-width: 100%; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .council-screen { background: #1c181e; }
+  .flight-node:not(.vega-core), .warden-header { background-color: #1a1815; }
+}

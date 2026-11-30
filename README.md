@@ -19,7 +19,8 @@ npm run dev
 ```
 
 ### Demo Controls
-- **Natural Navigation:** Click any node on Panopticon to inspect telemetry in Ghost Protocol, escalate to The Council / Warden Gate from the panels, scrub **Chronos** at the bottom, or click **OBSERVER** (`Cmd/Ctrl + K`).
+- **Demo walkthrough:** Click **Load demo**, then **Show sample incident**. Pick a row in the incident queue to focus the topology and open Evidence. Open **Timeline** in the flight recorder to scrub captured events, or choose **Latest** to resume following the feed.
+- **Navigation:** Click any endpoint to inspect its telemetry, continue to Council or Warden from the panels, or open **Observer** (`Cmd/Ctrl + K`). Drag the globe or use the arrow keys to bring rear endpoints into view. Hold Shift to pan. Click the VEGA wordmark to recenter the topology.
 - **`Shift + D`:** Toggle **Manual Cues** (`Next Cue`, `+1 Event`, `Inject Anomaly`, `Council`, `Blackout`, `Benign`, `Reset`, `Ambient`).
 - **`Cmd/Ctrl + K`:** Toggle **The Observer** conversational evidence drawer.
 

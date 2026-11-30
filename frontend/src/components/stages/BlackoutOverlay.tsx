@@ -6,6 +6,7 @@ import { isWardenApprovalExpired, isWardenApprovalPending } from '../../engine/w
 import { useVegaStore } from '../../store/useVegaStore'
 import { VegaCoreMark } from '../layout/VegaCoreMark'
 import { VegaEye } from '../layout/VegaEye'
+import './warden.css'
 
 export function BlackoutOverlay() {
   const stage = useVegaStore((s) => s.stage)
@@ -70,98 +71,114 @@ export function BlackoutOverlay() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35 }}
           aria-labelledby="warden-heading"
-          className="vega-blackout absolute inset-0 z-20 flex flex-col overflow-x-hidden overflow-y-auto px-4 pb-20 sm:px-6"
+          className="warden-screen absolute inset-x-0 top-0 z-20 overflow-x-hidden overflow-y-auto"
         >
-          {/* Crimson atmospheric sweep */}
-          <motion.div
-            initial={{ scaleX: 0, opacity: 0.9 }}
-            animate={{ scaleX: 1, opacity: 0.22 }}
-            transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="pointer-events-none absolute inset-x-0 top-0 h-64 origin-left bg-gradient-to-b from-red-600/40 via-red-900/15 to-transparent"
-          />
-
-          <header className="sticky top-0 z-20 -mx-4 flex shrink-0 items-center justify-between gap-3 border-b border-red-500/15 bg-[#09060c]/92 px-4 py-4 backdrop-blur-md sm:-mx-6 sm:px-6 sm:py-5">
-            <div className="flex min-w-0 items-center gap-2 font-mono-tabular text-[10px] tracking-[0.16em] text-red-400 uppercase sm:text-xs sm:tracking-[0.24em]">
-              <AlertOctagon aria-hidden="true" className="size-4 shrink-0" />
-              <span>05 / WARDEN — BLACKOUT PROTOCOL</span>
+          <header className="warden-header">
+            <div className="warden-identity">
+              <AlertOctagon aria-hidden="true" size={17} />
+              <span className="flight-kicker">05 / Warden</span>
+              <span className="warden-protocol">Blackout protocol</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setStage('council')}
-              className="inline-flex shrink-0 items-center gap-1 rounded border border-slate-700/80 bg-slate-900/80 px-2.5 py-1.5 font-mono-tabular text-[11px] text-slate-300 transition hover:border-slate-500 hover:text-white"
-            >
-              <ArrowLeft aria-hidden="true" className="size-3" />
-              <span>Council</span>
+            <button type="button" onClick={() => setStage('council')} className="flight-button">
+              <ArrowLeft aria-hidden="true" size={14} /> Council
             </button>
           </header>
 
-          <div className="relative z-10 mx-auto mt-10 w-full max-w-5xl space-y-5 sm:mt-12">
-            {/* Float the takeover over the topology; only the halo is frosted. */}
-            <div className="vega-warden-hero relative p-4 sm:p-6">
-              <motion.div
-                initial={{ y: -16, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.1 }}
-                className="relative"
-              >
-                {wardenDecision ? (
-                  <div className="flex flex-col items-center px-1 py-6 text-center sm:py-8">
-                    <VegaEye
-                      state="warden"
-                      wardenScan
-                      className="vega-warden-hero-eye h-auto w-40 max-w-full drop-shadow-[0_0_24px_rgba(248,113,113,0.5)] sm:w-52 lg:w-60"
-                    />
-                    <h1
-                      id="warden-heading"
-                      className="vega-warden-heading mt-3 text-balance text-red-50"
-                    >
-                      VEGA HAS ASSUMED CONTROL
-                    </h1>
-                    <p role="status" className={`mt-4 font-display text-xs tracking-widest uppercase ${isContained ? 'text-emerald-300' : 'text-amber-200'}`}>
-                      {containmentStatus}
-                    </p>
-                    <p className="mt-2 text-sm text-slate-300">
-                      Target: {wardenDecision.trusted_target_ref} • Scope: {wardenDecision.scope}
-                    </p>
+          <div className="warden-workspace">
+            {wardenDecision ? (
+              <>
+                <div className="warden-hero">
+                  <div className="warden-reticle" aria-hidden="true">
+                    <span className="warden-reticle-tag">Optical lock <span>●</span></span>
+                    <span className="warden-reticle-index">WDN / 05</span>
+                    <svg className="warden-reticle-grid" viewBox="0 0 600 210" preserveAspectRatio="none">
+                      <path d="M33 105H567M300 16V194M100 101v8m50-8v8m50-8v8m200-8v8m50-8v8m50-8v8" />
+                      <ellipse cx="300" cy="105" rx="234" ry="76" />
+                      <ellipse cx="300" cy="105" rx="178" ry="63" strokeDasharray="2 6" />
+                      <path d="M34 60V44h16m500 0h16v16M34 150v16h16m500 0h16v-16" className="warden-reticle-brackets" />
+                    </svg>
+                    <div className="warden-eye-reveal">
+                      <VegaEye state="warden" wardenScan className="warden-eye" />
+                    </div>
+                    <span className="warden-sweep" />
                   </div>
-                ) : (
-                  <>
-                    <h1 id="warden-heading" className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                      VEGA // SEV1 CONTAINMENT GATE READY
-                    </h1>
-                    <p className="mt-1.5 text-sm text-slate-300">No active SEV1 Warden decision queued.</p>
-                  </>
-                )}
-              </motion.div>
-            </div>
+                  <div className="warden-mode"><span aria-hidden="true" />{isDryRun ? 'Dry run · no live enforcement' : 'Live decision'}</div>
+                  <h1 id="warden-heading" className="vega-warden-heading">VEGA has assumed control</h1>
+                  <p role="status" className="warden-status" data-contained={isContained}>{containmentStatus}</p>
+                </div>
+                <dl className="warden-readout">
+                  <div><dt>Target</dt><dd>{wardenDecision.trusted_target_ref}</dd></div>
+                  <div><dt>Scope</dt><dd>{wardenDecision.scope}</dd></div>
+                  <div><dt>Proposed action</dt><dd>{wardenDecision.proposed_action}</dd></div>
+                </dl>
+              </>
+            ) : (
+              <div className="warden-standby">
+                <div className="flight-kicker">Containment gate</div>
+                <h1 id="warden-heading">Warden on standby</h1>
+                <p>No active SEV1 decision queued.</p>
+              </div>
+            )}
 
             {wardenDecision && (
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <div className="warden-detail-grid">
                 {/* Left: Policy Gate & Authorization */}
-                <div className="vega-panel rounded-2xl border-red-500/30 p-5 lg:col-span-6">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono-tabular text-[11px] font-semibold tracking-wider text-red-300 uppercase">
-                      Warden Policy Gate ({wardenDecision.policy_id})
-                    </span>
+                <div className="warden-detail">
+                  <div className="warden-detail-bar">
+                    <h2 className="warden-detail-heading">Policy gate <span>{wardenDecision.policy_id}</span></h2>
                     <span className="font-mono-tabular text-[10px] text-slate-400">
                       {wardenDecision.decision_id}
                     </span>
                   </div>
 
-                  <div className="mt-3 rounded-xl border border-slate-800 bg-black/40 p-3">
-                    <div className="font-mono-tabular text-[10px] text-slate-400 uppercase">
-                      Proposed Bounded Action
-                    </div>
-                    <div className="mt-1 font-mono-tabular text-xs font-semibold text-red-200">
-                      {wardenDecision.proposed_action}
-                    </div>
+                  {/* Authorization Controls */}
+                  <div className="warden-actions">
+                    {awaitingApproval && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={approvalDisabled}
+                          onClick={() => vegaSource.authorizeContainment(wardenDecision.decision_id)}
+                          className="flight-button warden-authorize"
+                        >
+                          <ShieldAlert className="h-4 w-4" />
+                          <span>
+                            {isDryRun ? 'Authorize Containment (Dry-Run)' : 'Authorize Live Containment'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={approvalDisabled}
+                          onClick={() => vegaSource.denyContainment(wardenDecision.decision_id)}
+                          className="flight-button"
+                        >
+                          Hold / Deny
+                        </button>
+                      </>
+                    )}
+
+                    {isContained && (
+                      <button
+                        type="button"
+                        onClick={() => setStage('panopticon')}
+                        className="flight-button"
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                        <span>Back to topology</span>
+                      </button>
+                    )}
                   </div>
+                  {requestPending && <p role="status" className="mt-2 text-xs text-slate-300">Submitting to Warden…</p>}
+                  {awaitingApproval && offline && (
+                    <p className="mt-2 text-xs text-amber-200">Reconnect to the live stream to respond to this decision.</p>
+                  )}
+                  {requestError && <p role="alert" className="mt-2 text-xs text-amber-200">{requestError}</p>}
 
                   <div className="mt-4 space-y-2">
                     {wardenDecision.policy_checks.map((chk) => (
                       <div
                         key={chk.id}
-                        className="flex items-start gap-2.5 rounded-xl border border-slate-800/90 bg-slate-950/70 p-2.5"
+                        className="flex items-start gap-2.5 border-t border-[#383330] py-2.5"
                       >
                         {chk.passed ? (
                           <VegaCoreMark
@@ -183,7 +200,7 @@ export function BlackoutOverlay() {
                   </div>
 
                   {wardenDecision.jev_decision && (
-                    <div className="mt-4 rounded-xl border border-purple-500/30 bg-purple-950/20 p-3">
+                    <div className="warden-jev mt-4 border border-[#443631] bg-[#201a19] p-3">
                       <div className="flex items-center justify-between font-mono-tabular text-[10px] text-purple-300 uppercase">
                         <span>Jev System One ({wardenDecision.jev_decision.model})</span>
                         <span>
@@ -215,57 +232,13 @@ export function BlackoutOverlay() {
                     </div>
                   )}
 
-                  {/* Authorization Controls */}
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    {awaitingApproval && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={approvalDisabled}
-                          onClick={() => vegaSource.authorizeContainment(wardenDecision.decision_id)}
-                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-red-400/70 bg-red-600/85 px-4 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-[0_0_25px_rgba(239,68,68,0.45)] transition enabled:hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
-                        >
-                          <ShieldAlert className="h-4 w-4" />
-                          <span>
-                            {isDryRun ? 'Authorize Containment (Dry-Run)' : 'Authorize Live Containment'}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={approvalDisabled}
-                          onClick={() => vegaSource.denyContainment(wardenDecision.decision_id)}
-                          className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-slate-300 enabled:hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-45"
-                        >
-                          Hold / Deny
-                        </button>
-                      </>
-                    )}
 
-                    {isContained && (
-                      <button
-                        type="button"
-                        onClick={() => setStage('panopticon')}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-4 py-2.5 text-xs font-semibold tracking-wider text-emerald-200 uppercase hover:bg-emerald-500/30"
-                      >
-                        <ShieldCheck className="h-4 w-4" />
-                        <span>View Panopticon</span>
-                      </button>
-                    )}
-                  </div>
-                  {requestPending && <p role="status" className="mt-2 text-xs text-slate-300">Submitting to Warden…</p>}
-                  {awaitingApproval && offline && (
-                    <p className="mt-2 text-xs text-amber-200">Reconnect to the live stream to respond to this decision.</p>
-                  )}
-                  {requestError && <p role="alert" className="mt-2 text-xs text-amber-200">{requestError}</p>}
                 </div>
 
                 {/* Right: Live Containment Audit Log */}
-                <div className="vega-panel flex flex-col rounded-2xl border-red-500/30 p-5 lg:col-span-6">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-2 font-mono-tabular text-[11px] font-semibold tracking-wider text-slate-200 uppercase">
-                      <Terminal className="h-3.5 w-3.5 text-red-400" />
-                      Warden Audit Log
-                    </span>
+                <div className="warden-detail">
+                  <div className="warden-detail-bar">
+                    <h2 className="warden-detail-heading"><Terminal aria-hidden="true" className="size-3.5 text-red-400" /> Audit log</h2>
                     <span className="font-mono-tabular text-[10px] text-slate-400">
                       {awaitingApproval
                         ? approvalExpired ? 'EXPIRED' : 'PENDING APPROVAL'
@@ -273,7 +246,7 @@ export function BlackoutOverlay() {
                     </span>
                   </div>
 
-                  <div className="mt-3 flex-1 space-y-2 overflow-y-auto rounded-xl border border-slate-800/90 bg-black/60 p-3 font-mono-tabular text-[11px]">
+                  <div className="warden-audit">
                     {wardenDecision.audit_log.map((entry) => {
                       const color =
                         entry.status === 'critical'
@@ -288,7 +261,7 @@ export function BlackoutOverlay() {
                           key={entry.id}
                           initial={{ opacity: 0, x: -8 }}
                           animate={{ opacity: 1, x: 0 }}
-                          className="border-b border-slate-900 pb-2 last:border-none"
+                          className="border-b border-[#383330] pb-2 last:border-none"
                         >
                           <div className="flex items-center gap-2 text-[10px] text-slate-500">
                             <span>{entry.timestamp}</span>

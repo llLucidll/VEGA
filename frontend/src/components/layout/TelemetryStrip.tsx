@@ -1,11 +1,11 @@
-import { Activity, Lock, Pause, Play } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { formatTtl, measureTelemetry, sampleTelemetry } from '../../engine/telemetryMetrics'
 import { useVegaStore } from '../../store/useVegaStore'
 
 const count = new Intl.NumberFormat()
 
-export function TelemetryTicker() {
+export function TelemetryStrip() {
   const dataMode = useVegaStore((s) => s.dataMode)
   const liveStatus = useVegaStore((s) => s.liveStatus)
   const hasWindowData = useVegaStore((s) => s.windows.length > 0)
@@ -15,7 +15,6 @@ export function TelemetryTicker() {
   const events = useVegaStore((s) => s.events)
   const snapshotSaved = useVegaStore((s) => s.councilSignal?.snapshot_preserved)
   const [now, setNow] = useState(() => Date.now())
-  const [paused, setPaused] = useState(false)
   const simulated = dataMode === 'SIMULATED'
   const liveReady = liveStatus === 'connected' && hasWindowData
   const available = simulated || liveReady
@@ -43,7 +42,7 @@ export function TelemetryTicker() {
 
   const metrics = (
     <>
-      <div className="vega-ticker-item" title="Telemetry source status">
+      <div className="flight-metric" title="Telemetry source status">
         <dt className="sr-only">Source</dt>
         <dd className="flex items-center gap-2 text-[10px] tracking-wider text-slate-200 uppercase">
           <span aria-hidden="true" className={`size-1.5 rounded-full ${sourceTone}`} />
@@ -66,7 +65,7 @@ export function TelemetryTicker() {
       <Metric label="Captured" value={available ? count.format(captured) : '—'} note="Events currently loaded into the dashboard." />
       <Metric label="Flagged" value={available ? count.format(flagged) : '—'} note="Captured events marked suspicious." />
       {available && snapshotSaved && (
-        <div className="vega-ticker-item">
+        <div className="flight-metric">
           <dt className="sr-only">Evidence</dt>
           <dd className="flex items-center gap-1.5 text-emerald-300">
             <Lock aria-hidden="true" className="size-3" />
@@ -78,36 +77,15 @@ export function TelemetryTicker() {
   )
 
   return (
-    <aside className="vega-ticker pointer-events-auto flex" aria-labelledby="telemetry-heading">
-      <h2
-        id="telemetry-heading"
-        className="flex shrink-0 items-center gap-2 border-r border-slate-400/15 px-3 font-display text-[11px] tracking-[0.04em] text-slate-200 lowercase sm:px-6"
-      >
-        <Activity aria-hidden="true" className="size-3.5 text-sky-300" />
-        Telemetry
-      </h2>
-      <div className="vega-ticker-window min-w-0 flex-1">
-        <div className="vega-ticker-track font-mono-tabular text-[11px]" data-paused={paused}>
-          <dl className="vega-ticker-cycle">{metrics}</dl>
-          <dl className="vega-ticker-cycle" aria-hidden="true">{metrics}</dl>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => setPaused((current) => !current)}
-        aria-label={paused ? 'Resume telemetry ticker' : 'Pause telemetry ticker'}
-        title={paused ? 'Resume telemetry ticker' : 'Pause telemetry ticker'}
-        className="vega-ticker-toggle grid w-10 shrink-0 cursor-pointer place-items-center border-l border-slate-400/15 text-slate-300 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-300"
-      >
-        {paused ? <Play aria-hidden="true" className="size-3.5" /> : <Pause aria-hidden="true" className="size-3.5" />}
-      </button>
+    <aside className="flight-metrics pointer-events-auto" aria-label="Telemetry" tabIndex={0}>
+      <dl>{metrics}</dl>
     </aside>
   )
 }
 
 function Metric({ label, value, unit, note }: { label: string; value: string; unit?: string; note?: string }) {
   return (
-    <div className="vega-ticker-item" title={note}>
+    <div className="flight-metric" title={note}>
       <dt className="text-slate-400">
         {label}
         {note && <span className="sr-only"> ({note})</span>}

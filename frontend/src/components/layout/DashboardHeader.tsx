@@ -1,8 +1,9 @@
+import { AudioLines, Clapperboard, Radio } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { useVegaEyeState } from '../../store/useVegaEyeState'
+import { switchDataMode } from '../../engine/sourceManager'
 import { useVegaStore } from '../../store/useVegaStore'
 import { PresenterBar } from './PresenterBar'
-import { TelemetryTicker } from './TelemetryTicker'
+import { TelemetryStrip } from './TelemetryStrip'
 import { VegaBrand } from './VegaBrand'
 
 interface DashboardHeaderProps {
@@ -13,48 +14,39 @@ interface DashboardHeaderProps {
 export function DashboardHeader({ onRecenter, onHeightChange }: DashboardHeaderProps) {
   const headerStack = useRef<HTMLDivElement>(null)
   const stage = useVegaStore((s) => s.stage)
-  const wardenActive = useVegaEyeState() === 'warden'
-  const showTicker = stage === 'panopticon' || stage === 'ghost_protocol' || stage === 'council'
+  const simulated = useVegaStore((s) => s.dataMode === 'SIMULATED')
+  const openObserver = useVegaStore((s) => s.setObserverOpen)
+  const wardenActive = stage === 'blackout'
+  const showTelemetry = stage === 'panopticon' || stage === 'ghost_protocol' || stage === 'council'
 
   useEffect(() => {
     const stack = headerStack.current
     if (!stack) return
-    // The stationary ticker can wrap, especially on mobile with reduced motion.
     const observer = new ResizeObserver(() => onHeightChange(stack.offsetHeight))
     observer.observe(stack)
     return () => observer.disconnect()
   }, [onHeightChange])
 
   return (
-    <div ref={headerStack} className={`pointer-events-none absolute inset-x-0 z-30 ${wardenActive ? 'top-30' : 'top-0'}`}>
+    <div ref={headerStack} className={`pointer-events-none absolute inset-x-0 z-30 ${wardenActive ? 'top-16' : 'top-0'}`}>
       {!wardenActive && (
-        <header className="vega-dashboard-header pointer-events-auto grid items-center gap-x-4 px-4 py-1.5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-6 md:py-2.5">
-          {stage === 'panopticon' && (
-            <div className="hidden md:block">
-              <div className="flex items-center gap-2">
-                <span className="font-mono-tabular text-[10px] tracking-[0.2em] text-sky-400/85">
-                  01 /
-                </span>
-                <span className="font-display text-xs tracking-[0.08em] text-slate-100 uppercase">
-                  Sentinel Panopticon
-                </span>
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
-                <span>Monitoring time-series channels:</span>
-                <span className="font-mono-tabular text-[10px] tracking-wider text-slate-300 uppercase">
-                  File · Network · Process
-                </span>
-              </div>
-            </div>
-          )}
-
-          <div className="justify-self-center md:col-start-2 md:row-start-1">
+        <header className="flight-header pointer-events-auto">
+          <div className="flight-identity">
             <VegaBrand onRecenter={onRecenter} />
+            <span className="flight-kicker">Operations<br />workspace</span>
+          </div>
+          <div className="flight-header-actions">
+            <button type="button" className="flight-button" onClick={() => switchDataMode(simulated ? 'LIVE' : 'SIMULATED')}>
+              {simulated ? <Radio size={14} aria-hidden="true" /> : <Clapperboard size={14} aria-hidden="true" />}
+              {simulated ? 'Switch to live' : 'Load demo'}
+            </button>
+            <button type="button" className="flight-button" onClick={() => openObserver(true)}>
+              <AudioLines size={14} aria-hidden="true" /> Observer <kbd>⌘/Ctrl K</kbd>
+            </button>
           </div>
         </header>
       )}
-
-      {!wardenActive && showTicker && <TelemetryTicker />}
+      {!wardenActive && showTelemetry && <TelemetryStrip />}
       <PresenterBar />
     </div>
   )
