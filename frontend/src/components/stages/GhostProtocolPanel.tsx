@@ -2,7 +2,9 @@ import { ArrowRight, Cpu, FileText, Globe, Lock, Radar, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import type { Channel } from '../../contracts/vega'
+import { publicDemo } from '../../engine/publicDemo'
 import { vegaSource } from '../../engine/sourceManager'
+import { DemoShell } from '../overlays/DemoShell'
 import { useVegaStore } from '../../store/useVegaStore'
 
 const CHANNEL_META: Record<Channel, { label: string; color: string; icon: typeof FileText }> = {
@@ -37,6 +39,7 @@ export function GhostProtocolPanel() {
   const selectEvent = useVegaStore((s) => s.selectEvent)
   const setStage = useVegaStore((s) => s.setStage)
 
+  const [shellOpen, setShellOpen] = useState(false)
   const [channelFilter, setChannelFilter] = useState<'all' | Channel>('all')
 
   const node = selectedNodeId ? nodes.find((n) => n.source_id === selectedNodeId) : undefined
@@ -52,6 +55,8 @@ export function GhostProtocolPanel() {
     : []
 
   return (
+    <>
+      {shellOpen && <DemoShell onClose={() => setShellOpen(false)} />}
     <AnimatePresence>
       {stage === 'ghost_protocol' && (
         <motion.aside
@@ -89,6 +94,14 @@ export function GhostProtocolPanel() {
               <X className="h-4 w-4" />
             </button>
           </div>
+
+          {publicDemo && dataMode === 'SIMULATED' && node?.source_id === 'vm-a' && (
+            <div className="border-b border-slate-800 px-4 py-2">
+              <button type="button" className="flight-button" onClick={() => setShellOpen(true)}>
+                Open vm-a demo shell
+              </button>
+            </div>
+          )}
 
           {/* Channel Filter Tabs */}
           <div className="flex items-center gap-1.5 border-b border-slate-800/80 px-4 py-2">
@@ -241,5 +254,6 @@ export function GhostProtocolPanel() {
         </motion.aside>
       )}
     </AnimatePresence>
+    </>
   )
 }
