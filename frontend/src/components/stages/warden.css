@@ -1,0 +1,108 @@
+.warden-screen {
+  --warden-red: #ff8a73;
+  --warden-line: #47302c;
+  bottom: var(--flight-dock);
+  color: var(--flight-ink);
+  background: radial-gradient(ellipse at 50% 23%, #301817e8 0, #171313ec 47%, #111111fc 82%);
+  scrollbar-color: #5b3c35 #181414;
+  overscroll-behavior: contain;
+}
+
+.warden-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(14px, 3vw, 36px);
+  border-bottom: 1px solid var(--warden-line);
+  background: #181515;
+  box-shadow: inset 3px 0 var(--warden-red);
+}
+.warden-identity { display: flex; align-items: center; gap: 10px; }
+.warden-identity svg, .warden-identity .flight-kicker { color: var(--warden-red); }
+.warden-protocol { padding-left: 10px; border-left: 1px solid var(--warden-line); font-size: 13px; }
+.warden-screen .flight-button svg { color: var(--warden-red); }
+
+.warden-workspace { width: min(1056px, 100% - 36px); margin-inline: auto; padding: 24px 0 36px; }
+.warden-hero { text-align: center; }
+.warden-reticle {
+  position: relative;
+  width: min(580px, 100%);
+  aspect-ratio: 600 / 214;
+  min-height: 126px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 0 auto 10px;
+  background: radial-gradient(ellipse at center, #72312550, transparent 62%);
+}
+.warden-reticle-grid { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #774841; fill: none; stroke-width: 1; }
+.warden-reticle-brackets { stroke: #c36e5d; }
+.warden-reticle-tag, .warden-reticle-index { position: absolute; z-index: 1; top: 9%; color: #df9a8a; font: 10px var(--flight-mono); letter-spacing: .1em; text-transform: uppercase; }
+.warden-reticle-tag { left: 6%; }
+.warden-reticle-tag span { color: var(--warden-red); font-size: 8px; }
+.warden-reticle-index { right: 6%; }
+.warden-eye-reveal { width: 53%; animation: warden-reveal .85s cubic-bezier(.23,.8,.18,1) both; }
+.warden-eye { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 15px #e7564560); }
+.warden-sweep {
+  position: absolute;
+  inset: 10% 5%;
+  background: linear-gradient(90deg, transparent 32%, #f9704745 49.9%, #ffac7f80 50%, transparent 50.5%);
+  pointer-events: none;
+  animation: warden-sweep-in 1s ease-out both;
+}
+.warden-gaze { transform-box: view-box; animation: warden-gaze 8.2s cubic-bezier(.43,0,.22,1) .7s infinite; }
+.warden-slit { transform-box: view-box; transform-origin: 50% 50%; animation: warden-slit 8.2s cubic-bezier(.43,0,.22,1) .7s infinite; }
+@keyframes warden-reveal { from { clip-path: inset(49% 0); opacity: .5; } to { clip-path: inset(0); opacity: 1; } }
+@keyframes warden-sweep-in { from { transform: translateX(-52%); opacity: 0; } 18% { opacity: 1; } 76% { opacity: .75; } to { transform: translateX(51%); opacity: 0; } }
+@keyframes warden-gaze { 0%, 10%, 49%, 84%, 100% { transform: translateX(0); } 22%, 38% { transform: translateX(-24%); } 61%, 74% { transform: translateX(22%); } }
+@keyframes warden-slit { 0%, 10%, 49%, 84%, 100% { transform: scaleX(1); } 22%, 38%, 61%, 74% { transform: scaleX(.53); } }
+
+.warden-mode { display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px; border: 1px solid #70463b; background: #2b1d19; color: #ffbc9c; font: 10px/1.4 var(--flight-mono); text-transform: uppercase; letter-spacing: .08em; }
+.warden-mode > span { width: 5px; height: 5px; background: var(--warden-red); }
+.vega-warden-heading { margin: 12px auto 8px; max-width: 22ch; color: #fff0e8; font: 900 clamp(1.65rem, 5vw, 3.45rem)/1.04 'Orbitron', var(--font-sans); text-transform: uppercase; text-wrap: balance; }
+.warden-status { color: #ffbc91; font: 12px/1.45 var(--flight-mono); }
+.warden-status[data-contained=true] { color: #a6e7c0; }
+.warden-standby { text-align: center; padding-block: 50px; }
+.warden-standby h1 { font-size: 28px; font-weight: 600; margin-block: 8px; }
+.warden-standby p { color: var(--flight-muted); font-size: 14px; }
+
+.warden-readout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 22px 0 12px; background: #1d1918; border: 1px solid var(--warden-line); }
+.warden-readout > div { padding: 10px 14px; }
+.warden-readout > div + div { border-left: 1px solid var(--warden-line); }
+.warden-readout dt { font: 10px/1.5 var(--flight-mono); color: #d4b7ad; letter-spacing: .08em; text-transform: uppercase; }
+.warden-readout dd { margin-top: 3px; font: 12px/1.4 var(--flight-mono); overflow-wrap: anywhere; }
+.warden-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.warden-detail { padding: 13px 15px; border: 1px solid var(--warden-line); background: #1b1817; overflow-wrap: anywhere; }
+.warden-detail-bar, .warden-detail-heading, .warden-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.warden-detail-bar { justify-content: space-between; }
+.warden-detail-heading { font-size: 14px; font-weight: 600; }
+.warden-detail-heading span { padding-left: 7px; border-left: 1px solid var(--warden-line); font: 10px var(--flight-mono); color: #d4b7ad; }
+.warden-actions:not(:empty) { margin-top: 12px; }
+.warden-actions .flight-button { min-height: 34px; white-space: normal; }
+.warden-actions .warden-authorize { border-color: #965247; background: #662c23; }
+.warden-actions .warden-authorize:enabled:hover { background: #81392d; }
+.warden-actions button:disabled { cursor: not-allowed; opacity: .5; }
+.warden-audit { display: grid; gap: 8px; margin-top: 12px; max-height: 280px; overflow-y: auto; font: 11px/1.5 var(--flight-mono); }
+
+@media (max-width: 650px) {
+  .warden-workspace { width: calc(100% - 24px); padding-top: 16px; }
+  .warden-detail-grid { grid-template-columns: 1fr; }
+  .warden-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .warden-readout > div { padding-inline: 10px; }
+  .warden-readout > div:last-child { grid-column: 1 / -1; border-top: 1px solid var(--warden-line); border-left: 0; }
+  .warden-protocol { font-size: 11px; }
+  .warden-eye-reveal { width: 58%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .warden-eye-reveal, .warden-gaze, .warden-slit { animation: none; }
+  .warden-sweep { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .warden-screen { background: #171313; }
+}

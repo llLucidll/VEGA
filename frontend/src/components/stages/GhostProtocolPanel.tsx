@@ -19,7 +19,7 @@ const CHANNEL_META: Record<Channel, { label: string; color: string; icon: typeof
   },
 }
 
-export function GhostProtocolPanel({ headerHeight }: { headerHeight: number }) {
+export function GhostProtocolPanel() {
   const stage = useVegaStore((s) => s.stage)
   const dataMode = useVegaStore((s) => s.dataMode)
   const nodes = useVegaStore((s) => s.nodes)
@@ -59,19 +59,18 @@ export function GhostProtocolPanel({ headerHeight }: { headerHeight: number }) {
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 460, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-          style={{ top: `max(8rem, ${headerHeight + 6}px)` }}
-          className="vega-panel absolute right-4 bottom-16 z-20 flex w-[440px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl"
+          className="flight-evidence absolute right-4 z-20 flex w-[400px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border"
         >
           {/* Header */}
           <div className="flex items-start justify-between border-b border-slate-800/90 px-4 py-3">
             <div>
               <div className="flex items-center gap-2 font-mono-tabular text-[10px] tracking-[0.2em] text-sky-400 uppercase">
                 <Radar className="h-3.5 w-3.5" />
-                <span>02 / GHOST PROTOCOL — SENTINEL</span>
+                <span>03 / Ghost Protocol</span>
               </div>
-              <div className="mt-1 flex items-center gap-2">
-                <h2 className="font-mono-tabular text-base font-bold text-white">
-                  {node?.source_id ?? selectedNodeId ?? 'No endpoint'}
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <h2 className="font-mono-tabular text-base font-bold break-all text-white">
+                  Evidence · {node?.source_id ?? selectedNodeId ?? 'No endpoint'}
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono-tabular text-[10px] text-slate-300">
                   <Lock className="h-2.5 w-2.5 text-amber-300" />
@@ -84,7 +83,8 @@ export function GhostProtocolPanel({ headerHeight }: { headerHeight: number }) {
               type="button"
               onClick={() => setStage('panopticon')}
               className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-              title="Return to Panopticon"
+              aria-label="Close evidence"
+              title="Return to topology"
             >
               <X className="h-4 w-4" />
             </button>
@@ -136,7 +136,7 @@ export function GhostProtocolPanel({ headerHeight }: { headerHeight: number }) {
                         key={f.finding_id}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="rounded-xl border border-red-500/30 bg-red-950/20 p-3"
+                        className="border border-[#393831] border-l-amber-300/50 bg-[#1d1d19] p-3"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
@@ -148,8 +148,8 @@ export function GhostProtocolPanel({ headerHeight }: { headerHeight: number }) {
                             CONFIDENCE: {f.confidence}
                           </span>
                         </div>
-                        <div className="mt-1.5 font-mono-tabular text-xs font-semibold text-red-200">
-                          {f.signal}
+                        <div className="mt-1.5 text-sm font-semibold text-amber-100">
+                          {f.signal.replace(/_/g, ' ')}
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-slate-300">{f.rationale}</p>
                         <div className="mt-2 flex flex-wrap gap-1">
