@@ -1,0 +1,37 @@
+remind me what all commnads i need to run to activate VEGA locally?
+
+---
+
+dont i need a few more for the redis script etc?
+
+---
+
+why is there no events and also wy are my vms not being picked up
+
+---
+
+what are some features we need to implement to make this an actual YC worthy startup premise. remember the binance hack, the coinbase hack etc? thats the kinda scope of company we want to hit (incl Palantir, Anduril etc)
+
+---
+
+───/tmp/pi-clipboard-5ba73493-8c0c-47d0-bbe0-40b520fc9a94.png whats up here
+
+---
+
+/tmp/pi-clipboard-2041b6e2-b09c-49fe-a32f-5789cb7708ae.png
+
+---
+
+honestly i think the most improtant thing right now would be a live demo i can show off to recruiters or potential investors. currently this is all local.
+
+---
+
+lets ship the demo first. what should we use for hosting
+
+---
+
+wait i already have a self hosted server at looosid.com. Perhaps we can set up a container that runs the demo.
+
+---
+
+traefik. The demo work should go on a new entire trail.
