@@ -22,7 +22,7 @@ export function PublicDemoControls() {
     <div className="flight-header-actions flex-wrap">
       <span className="flight-kicker">Demo · Synthetic telemetry</span>
       <button type="button" className="flight-button" onClick={advance}>{label}</button>
-      {started && <button type="button" className="flight-button" onClick={resetPublicDemo}>Reset demo</button>}
+      {(started || scenario !== 'benign-control') && <button type="button" className="flight-button" onClick={resetPublicDemo}>Reset demo</button>}
     </div>
   )
 }

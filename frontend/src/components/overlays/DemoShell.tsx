@@ -1,25 +1,29 @@
+import { LoaderCircle, Terminal, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { interpretDemoCommand } from '../../engine/demoShell'
 import { vegaSource } from '../../engine/sourceManager'
 import { useVegaStore } from '../../store/useVegaStore'
+import './demo-shell.css'
 
-const prompt = 'ubuntu@vm-a:~$'
-
-export function DemoShell({ onClose }: { onClose: () => void }) {
+export function DemoShell({ host, onClose }: { host: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const transcript = useRef<HTMLDivElement>(null)
   const commandInput = useRef<HTMLInputElement>(null)
+  const [connected, setConnected] = useState(false)
   const [input, setInput] = useState('')
   const [lines, setLines] = useState<string[]>([])
-  const incidentStarted = useVegaStore((s) => s.scenarioId === 'sev1-exfil')
+  const prompt = `ubuntu@${host}:~$`
 
   useEffect(() => {
     const element = dialog.current
-    if (element && !element.open) {
-      element.showModal()
-      commandInput.current?.focus()
-    }
+    if (element && !element.open) element.showModal()
+    const timer = window.setTimeout(() => setConnected(true), 1000)
+    return () => window.clearTimeout(timer)
   }, [])
+
+  useEffect(() => {
+    if (connected) commandInput.current?.focus()
+  }, [connected])
 
   useEffect(() => {
     const element = transcript.current
@@ -28,9 +32,8 @@ export function DemoShell({ onClose }: { onClose: () => void }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const result = interpretDemoCommand(input)
+    const result = interpretDemoCommand(input, host)
     setInput('')
-    if (result.kind !== 'exit') commandInput.current?.focus()
     switch (result.kind) {
       case 'empty':
         return
@@ -46,7 +49,7 @@ export function DemoShell({ onClose }: { onClose: () => void }) {
           vegaSource.injectAnomaly()
           useVegaStore.getState().setStage('panopticon')
         }
-        setLines((previous) => [...previous.slice(-98), `${prompt} ${input}`, 'Synthetic incident loaded. Close the shell to investigate.'])
+        setLines((previous) => [...previous.slice(-98), `${prompt} ${input}`, 'Process exited.'])
         return
       }
       case 'output':
@@ -60,34 +63,43 @@ export function DemoShell({ onClose }: { onClose: () => void }) {
       aria-labelledby="demo-shell-title"
       onClose={onClose}
       onKeyDown={(event) => event.stopPropagation()}
-      className="fixed inset-0 m-auto w-[min(36rem,calc(100%-1.5rem))] rounded-xl border border-slate-700 bg-slate-950 p-0 text-slate-100 shadow-2xl backdrop:bg-black/70"
+      className="demo-shell"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
-        <h2 id="demo-shell-title" className="font-semibold">vm-a · Simulated shell</h2>
-        <button type="button" className="flight-button" onClick={() => dialog.current?.close()}>
-          {incidentStarted ? 'Return to dashboard' : 'Close shell'}
+      <header className="demo-shell-titlebar">
+        <Terminal size={16} aria-hidden="true" />
+        <h2 id="demo-shell-title">ssh ubuntu@{host}</h2>
+        <button type="button" className="demo-shell-close" aria-label="Close terminal" onClick={() => dialog.current?.close()}>
+          <X size={17} aria-hidden="true" />
         </button>
-      </div>
-      <div ref={transcript} role="log" aria-label="Terminal output" className="max-h-[40dvh] min-h-28 overflow-y-auto px-4 py-3 font-mono text-sm">
-        <p className="mb-2 text-slate-400">No SSH connection. Try <code>ls</code>, then <code>./malicious-script</code> to load the synthetic incident.</p>
-        {lines.map((line, index) => <div key={index} className="wrap-anywhere whitespace-pre-wrap">{line}</div>)}
-      </div>
-      <form onSubmit={submit} className="flex flex-wrap items-center gap-2 border-t border-slate-800 p-3 font-mono text-sm">
-        <label htmlFor="demo-shell-input" className="text-emerald-300">{prompt}</label>
-        <input
-          ref={commandInput}
-          id="demo-shell-input"
-          aria-label="Demo command"
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          maxLength={160}
-          className="min-w-24 flex-1 rounded border border-slate-700 px-2 py-1"
-        />
-        <button type="submit" className="flight-button">Run</button>
-      </form>
+      </header>
+      {!connected ? (
+        <div className="demo-shell-buffer" role="status">
+          <LoaderCircle className="demo-shell-spinner" size={16} aria-hidden="true" />
+          SSHing into {host}…
+        </div>
+      ) : (
+        <>
+          <div ref={transcript} role="log" aria-label="Terminal output" className="demo-shell-buffer">
+            <p className="demo-shell-hint">Ubuntu · Type <code>help</code> for available commands.</p>
+            {lines.map((line, index) => <div key={index}>{line}</div>)}
+          </div>
+          <form onSubmit={submit} className="demo-shell-prompt">
+            <label htmlFor="demo-shell-input">{prompt}</label>
+            <input
+              ref={commandInput}
+              id="demo-shell-input"
+              aria-label="Terminal command"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              maxLength={160}
+              enterKeyHint="go"
+            />
+          </form>
+        </>
+      )}
     </dialog>
   )
 }

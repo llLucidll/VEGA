@@ -2,6 +2,7 @@ import { ArrowRight, Cpu, FileText, Globe, Lock, Radar, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import type { Channel } from '../../contracts/vega'
+import { isWorkstation } from '../../engine/demoShell'
 import { publicDemo } from '../../engine/publicDemo'
 import { vegaSource } from '../../engine/sourceManager'
 import { DemoShell } from '../overlays/DemoShell'
@@ -39,7 +40,7 @@ export function GhostProtocolPanel() {
   const selectEvent = useVegaStore((s) => s.selectEvent)
   const setStage = useVegaStore((s) => s.setStage)
 
-  const [shellOpen, setShellOpen] = useState(false)
+  const [shellHost, setShellHost] = useState<string | null>(null)
   const [channelFilter, setChannelFilter] = useState<'all' | Channel>('all')
 
   const node = selectedNodeId ? nodes.find((n) => n.source_id === selectedNodeId) : undefined
@@ -56,7 +57,7 @@ export function GhostProtocolPanel() {
 
   return (
     <>
-      {shellOpen && <DemoShell onClose={() => setShellOpen(false)} />}
+      {shellHost && <DemoShell host={shellHost} onClose={() => setShellHost(null)} />}
     <AnimatePresence>
       {stage === 'ghost_protocol' && (
         <motion.aside
@@ -95,10 +96,10 @@ export function GhostProtocolPanel() {
             </button>
           </div>
 
-          {publicDemo && dataMode === 'SIMULATED' && node?.source_id === 'vm-a' && (
+          {publicDemo && dataMode === 'SIMULATED' && node && isWorkstation(node) && (
             <div className="border-b border-slate-800 px-4 py-2">
-              <button type="button" className="flight-button" onClick={() => setShellOpen(true)}>
-                Open vm-a demo shell
+              <button type="button" className="flight-button" onClick={() => setShellHost(node.source_id)}>
+                SSH into {node.source_id}
               </button>
             </div>
           )}
