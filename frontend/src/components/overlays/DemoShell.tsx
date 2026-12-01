@@ -1,8 +1,7 @@
 import { LoaderCircle, Terminal, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { interpretDemoCommand } from '../../engine/demoShell'
-import { vegaSource } from '../../engine/sourceManager'
-import { useVegaStore } from '../../store/useVegaStore'
+import { startPublicIncident } from '../../engine/sourceManager'
 import './demo-shell.css'
 
 export function DemoShell({ host, onClose }: { host: string; onClose: () => void }) {
@@ -32,7 +31,7 @@ export function DemoShell({ host, onClose }: { host: string; onClose: () => void
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const result = interpretDemoCommand(input, host)
+    const result = interpretDemoCommand(input)
     setInput('')
     switch (result.kind) {
       case 'empty':
@@ -44,12 +43,10 @@ export function DemoShell({ host, onClose }: { host: string; onClose: () => void
         dialog.current?.close()
         return
       case 'incident': {
-        const state = useVegaStore.getState()
-        if (state.scenarioId !== 'sev1-exfil') {
-          vegaSource.injectAnomaly()
-          useVegaStore.getState().setStage('panopticon')
-        }
-        setLines((previous) => [...previous.slice(-98), `${prompt} ${input}`, 'Process exited.'])
+        const message = startPublicIncident(host)
+          ? 'Process exited.'
+          : 'An incident is already recorded for this session. Refresh to start a new run.'
+        setLines((previous) => [...previous.slice(-98), `${prompt} ${input}`, message])
         return
       }
       case 'output':

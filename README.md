@@ -42,7 +42,7 @@ To deploy on an existing Traefik host with the Docker provider enabled:
 
    Traefik and the demo must share that network. The demo does not publish a host port. If TLS certificates come from Traefik's file provider instead of a resolver, omit the `tls.certresolver` label in `compose.demo.yml` and the corresponding export. To use a different hostname, set `VEGA_DEMO_HOST`.
 
-3. Open `https://vega.looosid.com` to see the browser-generated event stream. Every node has a terminal view. Select **vm-a** in Panopticon, click **SSH into vm-a**, and type `ls` or `./malicious-script`. The latter starts a timed incident and automatic session-local containment. No SSH connection is made, no script runs, and refresh resets the session.
+3. Open `https://vega.looosid.com` to see the browser-generated event stream. Select any node in Panopticon to see its orbiting scouts and open its terminal via **SSH into …**. Type `ls` or `./malicious-script`. The latter starts a timed incident and automatic session-local containment for that node. No SSH connection is made, no script runs, and refresh resets the session.
 
 To preview without Docker, run `VITE_PUBLIC_DEMO=true npm run build && npm run preview` from `frontend/` after installing dependencies.
 

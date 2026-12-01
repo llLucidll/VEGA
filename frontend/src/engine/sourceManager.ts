@@ -20,6 +20,10 @@ export function switchDataMode(mode: 'SIMULATED' | 'LIVE', force = false) {
   activeSource().start()
 }
 
+export function startPublicIncident(host: string) {
+  return mockSource.startPublicIncident(host)
+}
+
 export async function flushLiveWindow() {
   if (liveSource && useVegaStore.getState().dataMode === 'LIVE') {
     await liveSource.flushWindow()

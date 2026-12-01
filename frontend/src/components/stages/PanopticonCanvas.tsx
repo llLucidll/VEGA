@@ -565,6 +565,11 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
                   : `rounded-xl px-2.5 py-1.5 text-left transition-colors ${stage === 'panopticon' ? 'cursor-grab' : 'cursor-pointer'}`
               }`}
             >
+              {isSelected && stage === 'ghost_protocol' && (
+                <span className="node-swarm" data-core={isCore} aria-hidden="true">
+                  <i /><i /><i />
+                </span>
+              )}
               {!isCore && isSelected && stage === 'ghost_protocol' && <span key={node.source_id} className="flight-lock" aria-hidden="true" />}
               {isCore && (
                 <>

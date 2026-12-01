@@ -60,3 +60,37 @@
   .topology-globe .vega-core .font-display { font-size: 7px; }
   .flight-plot .topology-globe .flight-node:not(.vega-core) { gap: 2px; }
 }
+
+.node-swarm {
+  position: absolute;
+  inset: -12px -15px;
+  border: 1px solid rgb(125 211 252 / 22%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+}
+.node-swarm[data-core='true'] { inset: 9px; }
+.node-swarm i {
+  position: absolute;
+  inset: 0;
+}
+.node-swarm i:nth-child(2) { --scout-delay: -2.66s; --scout-color: #86efac; }
+.node-swarm i:nth-child(3) { --scout-delay: -5.33s; --scout-color: #c4b5fd; }
+.node-swarm i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--scout-color, #7dd3fc);
+  box-shadow: 0 0 9px 2px var(--scout-color, #7dd3fc);
+  offset-path: ellipse(50% 50% at 50% 50%);
+  animation: node-swarm-orbit 8s var(--scout-delay, 0s) linear infinite;
+}
+@keyframes node-swarm-orbit { to { offset-distance: 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .node-swarm i::after { animation-play-state: paused; }
+}

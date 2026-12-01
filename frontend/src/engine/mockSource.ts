@@ -1,9 +1,10 @@
-import type { MonitoredNode, NetworkEdge, ScenarioId, VegaStage } from '../contracts/vega'
+import type { MonitoredNode, NetworkEdge, ScenarioDefinition, ScenarioId, VegaStage } from '../contracts/vega'
 import { SCENARIOS } from '../data/scenarios'
 import { useVegaStore } from '../store/useVegaStore'
 import type { VegaDataSource } from './dataSource'
 import { particleBus } from './particleBus'
 import { publicDemo } from './publicDemo'
+import { retargetIncident } from './retargetIncident'
 
 const publicNodes: MonitoredNode[] = ['Design Workstation', 'QA Workstation', 'Data Pipeline Worker', 'Metrics Gateway', 'Release Runner', 'Support Workstation'].map((role, index) => ({
   source_id: `vm-${String.fromCharCode(108 + index)}`,
@@ -24,6 +25,7 @@ const publicEdges: NetworkEdge[] = publicNodes.map((node, index) => ({
 class MockScenarioSource implements VegaDataSource {
   readonly mode = 'SIMULATED' as const
   private publicFeed: number | null = null
+  private publicIncident: { fixture: ScenarioDefinition; host: MonitoredNode; links: Map<string, NetworkEdge> } | null = null
   private incidentStartedAt: number | null = null
   private feedSequence = 0
   private ttlTimerId: number | null = null
@@ -79,6 +81,7 @@ class MockScenarioSource implements VegaDataSource {
       this.publicFeed = null
     }
     this.incidentStartedAt = null
+    this.publicIncident = null
     if (this.ttlTimerId !== null) {
       window.clearInterval(this.ttlTimerId)
       this.ttlTimerId = null
@@ -161,17 +164,30 @@ class MockScenarioSource implements VegaDataSource {
     state.setStage(stage)
   }
 
+  startPublicIncident(hostId: string): boolean {
+    const state = useVegaStore.getState()
+    const host = state.nodes.find((node) => node.source_id === hostId)
+    if (!publicDemo || !host || state.scenarioId === 'sev1-exfil') return false
+
+    const peer = hostId === 'vm-b' ? 'vm-c' : 'vm-b'
+    const pairs = [
+      ['e-core-a', hostId === 'vega-core' ? 'vm-c' : 'vega-core'],
+      ['e-a-b', peer],
+    ] as const
+    const links = new Map<string, NetworkEdge>(pairs.map(([id, to]) => [
+      id, { id: `incident-${id}`, from: hostId, to, channel: 'network' },
+    ]))
+    this.publicIncident = { fixture: retargetIncident(SCENARIOS['sev1-exfil'], host), host, links }
+    this.resetState('sev1-exfil')
+    useVegaStore.setState(({ edges }) => ({ events: state.events, edges: [...edges, ...links.values()] }))
+    this.incidentStartedAt = Date.now()
+    this.syncUpTo(4000)
+    return true
+  }
+
   injectAnomaly() {
     const state = useVegaStore.getState()
-    if (publicDemo) {
-      if (state.scenarioId === 'sev1-exfil') return
-      this.resetState('sev1-exfil')
-      useVegaStore.setState({ events: state.events })
-      this.incidentStartedAt = Date.now()
-      this.syncUpTo(4000)
-      useVegaStore.getState().setStage('panopticon')
-      return
-    }
+    if (publicDemo) return
     if (state.scenarioId !== 'sev1-exfil') {
       this.start('sev1-exfil')
     }
@@ -261,7 +277,8 @@ class MockScenarioSource implements VegaDataSource {
 
   authorizeContainment(decisionId: string) {
     const state = useVegaStore.getState()
-    const sc = SCENARIOS[state.scenarioId]
+    const incident = this.publicIncident
+    const sc = incident?.fixture ?? SCENARIOS[state.scenarioId]
     if (state.wardenDecision?.decision_id !== decisionId || state.wardenDecision.execution_status !== 'awaiting_authorization') {
       return
     }
@@ -277,22 +294,23 @@ class MockScenarioSource implements VegaDataSource {
     steps.forEach((step, idx) => {
       const t = window.setTimeout(() => {
         const current = useVegaStore.getState()
-        current.appendWardenAudit(publicDemo ? {
+        current.appendWardenAudit(incident ? {
           ...step,
           timestamp: new Date().toISOString().slice(11),
           actor: idx === 0 ? 'POLICY_ENGINE' : step.actor,
           message: [
             'Scoped containment authorized by policy.',
-            'Closed active sessions for subj-042.',
-            'Blocked outbound activity from vm-a.',
+            `Closed active sessions for ${incident.host.pseudonym}.`,
+            `Blocked outbound activity from ${incident.host.source_id}.`,
             'Preserved incident evidence for review.',
-            'Containment verified. vm-a is isolated; other nodes remain online.',
+            `Containment verified. ${incident.host.source_id} is isolated; other nodes remain online.`,
           ][idx] ?? step.message,
         } : step)
         if (idx === 2) {
-          current.updateNodeStatus('vm-a', 'isolated')
-          current.markEdgeAnomalous('e-core-a', false)
-          current.markEdgeAnomalous('e-a-b', false)
+          current.updateNodeStatus(incident?.host.source_id ?? 'vm-a', 'isolated')
+          for (const id of incident ? [...incident.links.values()].map((link) => link.id) : ['e-core-a', 'e-a-b']) {
+            current.markEdgeAnomalous(id, false)
+          }
         }
         if (idx === steps.length - 1) {
           current.updateWardenExecution({ execution_status: 'contained_dry_run' })
@@ -324,7 +342,7 @@ class MockScenarioSource implements VegaDataSource {
     const trimmed = prompt.trim()
     if (!trimmed) return
     const state = useVegaStore.getState()
-    const sc = SCENARIOS[state.scenarioId]
+    const sc = this.publicIncident?.fixture ?? SCENARIOS[state.scenarioId]
     const now = new Date().toISOString().slice(11, 19) + 'Z'
 
     state.addObserverMessage({
@@ -384,7 +402,7 @@ class MockScenarioSource implements VegaDataSource {
       if (elapsed === 15000) this.incidentStartedAt = null
     }
 
-    const edges = state.edges.filter((edge) => edge.to === 'vega-core' &&
+    const edges = state.edges.filter((edge) => edge.to === 'vega-core' && !edge.id.startsWith('incident-') &&
       state.nodes.some((node) => node.source_id === edge.from && node.status !== 'isolated'))
     if (!edges.length) return
     const seq = this.feedSequence++
@@ -416,7 +434,8 @@ class MockScenarioSource implements VegaDataSource {
 
   private syncUpTo(elapsedMs: number) {
     const state = useVegaStore.getState()
-    const sc = SCENARIOS[state.scenarioId]
+    const incident = this.publicIncident
+    const sc = incident?.fixture ?? SCENARIOS[state.scenarioId]
 
     // Window transitions
     if (sc.id === 'sev1-exfil') {
@@ -433,6 +452,7 @@ class MockScenarioSource implements VegaDataSource {
     for (const item of sc.events) {
       if (elapsedMs >= item.offsetMs && !this.emittedEvents.has(item.event.event_id)) {
         this.emittedEvents.add(item.event.event_id)
+        if (publicDemo && item.offsetMs < 4200) continue
         if (!publicDemo) state.pushEvent(item.event)
         else if (item.offsetMs >= 4200) {
           const timestamp = new Date().toISOString()
@@ -440,7 +460,7 @@ class MockScenarioSource implements VegaDataSource {
         }
 
         if (item.edgeId) {
-          const edge = state.edges.find((e) => e.id === item.edgeId)
+          const edge = incident?.links.get(item.edgeId) ?? state.edges.find((e) => e.id === item.edgeId)
           if (edge) {
             particleBus.spawn(edge.from, edge.to, item.event.channel, Boolean(item.event.suspicious))
             if (item.event.suspicious) {
@@ -450,7 +470,7 @@ class MockScenarioSource implements VegaDataSource {
         }
 
         if (item.event.suspicious) {
-          state.updateNodeStatus(item.event.source_id, 'elevated')
+          state.updateNodeStatus(incident?.host.source_id ?? item.event.source_id, 'elevated')
           if (publicDemo) state.setThreatMode('INVESTIGATE')
         }
       }
@@ -469,7 +489,7 @@ class MockScenarioSource implements VegaDataSource {
       this.emittedCouncil = true
       state.setCouncilSignal(sc.councilSignal.signal)
       state.updateWindowStatus('W-1042', 'flagged')
-      state.updateNodeStatus('vm-a', 'compromised')
+      state.updateNodeStatus(incident?.host.source_id ?? 'vm-a', 'compromised')
       if (publicDemo) state.setThreatMode('SEV1_ESCALATION')
     }
 
@@ -492,7 +512,7 @@ class MockScenarioSource implements VegaDataSource {
           id: 'aud-policy',
           timestamp: new Date().toISOString().slice(11),
           actor: 'POLICY_ENGINE',
-          message: 'Evaluated scoped containment policy for vm-a.',
+          message: `Evaluated scoped containment policy for ${incident?.host.source_id}.`,
           status: 'info',
         }]
         decision.policy_checks = decision.policy_checks.map((check) => check.id === 'chk-dryrun'
@@ -507,4 +527,4 @@ class MockScenarioSource implements VegaDataSource {
   }
 }
 
-export const mockSource: VegaDataSource = new MockScenarioSource()
+export const mockSource = new MockScenarioSource()

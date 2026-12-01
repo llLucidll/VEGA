@@ -1,21 +1,18 @@
-// The incident fixture is authored for vm-a; other hosts have their own baseline listing.
-export function interpretDemoCommand(input: string, host: string) {
-  const hasIncidentFixture = host === 'vm-a'
+// Exact aliases for browser-only fixtures, never executable command text.
+export function interpretDemoCommand(input: string) {
   switch (input.trim()) {
     case '':
       return { kind: 'empty' } as const
     case 'ls':
-      return { kind: 'output', text: hasIncidentFixture ? 'demo-notes.txt  malicious-script' : 'demo-notes.txt' } as const
+      return { kind: 'output', text: 'demo-notes.txt  malicious-script' } as const
     case 'help':
-      return { kind: 'output', text: hasIncidentFixture ? 'Commands: ls, ./malicious-script, clear, exit' : 'Commands: ls, clear, exit' } as const
+      return { kind: 'output', text: 'Commands: ls, ./malicious-script, clear, exit' } as const
     case 'clear':
       return { kind: 'clear' } as const
     case 'exit':
       return { kind: 'exit' } as const
     case './malicious-script':
-      return hasIncidentFixture
-        ? { kind: 'incident' } as const
-        : { kind: 'output', text: './malicious-script: No such file or directory' } as const
+      return { kind: 'incident' } as const
     default:
       return { kind: 'output', text: 'command not found (try help)' } as const
   }
