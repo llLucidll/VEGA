@@ -1,0 +1,113 @@
+remind me what all commnads i need to run to activate VEGA locally?
+
+---
+
+dont i need a few more for the redis script etc?
+
+---
+
+why is there no events and also wy are my vms not being picked up
+
+---
+
+what are some features we need to implement to make this an actual YC worthy startup premise. remember the binance hack, the coinbase hack etc? thats the kinda scope of company we want to hit (incl Palantir, Anduril etc)
+
+---
+
+───/tmp/pi-clipboard-5ba73493-8c0c-47d0-bbe0-40b520fc9a94.png whats up here
+
+---
+
+/tmp/pi-clipboard-2041b6e2-b09c-49fe-a32f-5789cb7708ae.png
+
+---
+
+honestly i think the most improtant thing right now would be a live demo i can show off to recruiters or potential investors. currently this is all local.
+
+---
+
+lets ship the demo first. what should we use for hosting
+
+---
+
+wait i already have a self hosted server at looosid.com. Perhaps we can set up a container that runs the demo.
+
+---
+
+traefik. The demo work should go on a new entire trail.
+
+---
+
+since its on my self hosted server, we could just ship the full production demo and have interfaces where users can run controlled commands on the actual vms making VEGA react correctly showing a full e2e demo. Lmk if this makes sense.
+
+---
+
+you can ssh into the server via ssh -v -o IdentityAgent=none -o IdentitiesOnly=yes dellxps. Can you try setting this up?
+
+---
+
+done i did it now are you able to access it
+
+---
+
+as you discussed, let's get a public demo setup first so i can view it
+
+---
+
+wait i guess i have to setup the cloudflare dns record for vega.looosid.com
+
+---
+
+done
+
+---
+
+why is there no shift + d menu?
+
+---
+
+alright since we got this working, let's setup the VM based approach.
+
+---
+
+nah let's let users kinda enter commands on an interface. Lets say they click vm-a node on the panopticon, there should be abutton that says: ssh into vm-a (it doesnt actually ssh them) and then lets show a fake shell vm-a@ubuntu or something and then they can run like ls to view the directory and ./malicious-script. (these commands are not real, they just trigger the specific behaviour) does that make sense?
+
+---
+
+sounds good go ahead
+
+---
+
+you dont need to mention it's an actual simulated shell! model it as if it's actually ssh
+
+---
+
+and also have a short animation saying sshing (spinner) for a second. Also generalize this to any vm that's a node on the graph and is a workstation type. and have the /tmp/pi-clipboard-edcad37d-0604-4d35-9ea8-59fba3d98ea3.png shell actually look like a  shell with black and green aesthetic
+
+---
+
+make the demo so that events are coming in from the vms live. And make this less obvious that it's a demo here. More like an actual simulation of VEGA's features (remove the reset demo play demo buttons at the top for instance)
+
+Since the actual backend is not running here, VEGA is going to not invoke any API's (like Gemini or TypeSafe JEV) so we can run this as a demo for free 24/7. Warden should actually go ahead and contain it as well. And then on site refresh obviously everything starts over.
+
+let me know if that makes sense
+
+---
+
+no need for an indicator imo. but agree on everything else.
+
+---
+
+and on second thought make every node sshable for demo sake and also add more fake vm nodes onto the graph
+
+---
+
+can you add the vega-core as the SVG image for the tab?
+
+---
+
+is it possible to animatte the browser tab icon to be rotating?
+
+---
+
+go ahead. Also the malicious script should be present on all vms that can be ssh'd into. Also we want to show the swarm on each node when we click into the node (not on the panel, maybe like mini particles slowly orbiting the vm node when clicked in? im unsure whats possible
