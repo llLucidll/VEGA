@@ -20,13 +20,6 @@ export function switchDataMode(mode: 'SIMULATED' | 'LIVE', force = false) {
   activeSource().start()
 }
 
-export function resetPublicDemo() {
-  const state = useVegaStore.getState()
-  state.setObserverOpen(false)
-  state.setChronosExpanded(false)
-  mockSource.reset('benign-control')
-}
-
 export async function flushLiveWindow() {
   if (liveSource && useVegaStore.getState().dataMode === 'LIVE') {
     await liveSource.flushWindow()

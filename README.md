@@ -26,7 +26,7 @@ npm run dev
 
 ## Public Demo (Docker + Traefik)
 
-The public build starts with synthetic telemetry and guides visitors from a routine activity baseline through an alert, investigation, and approval-gated **simulated** containment. The container serves static assets only: no backend, Redis, VM collectors, or API keys. Normal local builds still default to LIVE mode.
+The public build streams synthetic telemetry as soon as it opens. A terminal interaction starts a timed incident, followed by automatic containment inside the browser session. The container serves static assets only: no backend, Redis, VM collectors, or API keys. Normal local builds still default to LIVE mode.
 
 To deploy on an existing Traefik host with the Docker provider enabled:
 
@@ -42,7 +42,7 @@ To deploy on an existing Traefik host with the Docker provider enabled:
 
    Traefik and the demo must share that network. The demo does not publish a host port. If TLS certificates come from Traefik's file provider instead of a resolver, omit the `tls.certresolver` label in `compose.demo.yml` and the corresponding export. To use a different hostname, set `VEGA_DEMO_HOST`.
 
-3. Open `https://vega.looosid.com`, click **Start demo**, and walk through the alert and dry-run approval. Alternatively, select **vm-a** in Panopticon, click **SSH into vm-a**, and type `ls` or `./malicious-script`. The latter loads the same synthetic incident; no SSH connection is made and no script is executed. **Reset demo** resets only that visitor's browser session.
+3. Open `https://vega.looosid.com` to see the browser-generated event stream. Every node has a terminal view. Select **vm-a** in Panopticon, click **SSH into vm-a**, and type `ls` or `./malicious-script`. The latter starts a timed incident and automatic session-local containment. No SSH connection is made, no script runs, and refresh resets the session.
 
 To preview without Docker, run `VITE_PUBLIC_DEMO=true npm run build && npm run preview` from `frontend/` after installing dependencies.
 

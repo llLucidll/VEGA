@@ -2,7 +2,6 @@ import { ArrowRight, Cpu, FileText, Globe, Lock, Radar, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import type { Channel } from '../../contracts/vega'
-import { isWorkstation } from '../../engine/demoShell'
 import { publicDemo } from '../../engine/publicDemo'
 import { vegaSource } from '../../engine/sourceManager'
 import { DemoShell } from '../overlays/DemoShell'
@@ -96,7 +95,7 @@ export function GhostProtocolPanel() {
             </button>
           </div>
 
-          {publicDemo && dataMode === 'SIMULATED' && node && isWorkstation(node) && (
+          {publicDemo && dataMode === 'SIMULATED' && node && (
             <div className="border-b border-slate-800 px-4 py-2">
               <button type="button" className="flight-button" onClick={() => setShellHost(node.source_id)}>
                 SSH into {node.source_id}

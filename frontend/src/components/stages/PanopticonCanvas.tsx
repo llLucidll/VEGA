@@ -9,6 +9,7 @@ import { angleDelta, drawGlobe, globeAnchors, globeFacing, globeMesh, globeRotat
 import { particleBus } from '../../engine/particleBus'
 import type { Point } from '../../engine/topologyLayout'
 import { useVegaEyeState } from '../../store/useVegaEyeState'
+import { publicDemo } from '../../engine/publicDemo'
 import { useVegaStore } from '../../store/useVegaStore'
 import { VegaEye } from '../layout/VegaEye'
 import './topology-globe.css'
@@ -503,7 +504,7 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
   }, [size])
 
   const handleNodeClick = (node: MonitoredNode) => {
-    if (node.source_id === 'vega-core') return
+    if (!publicDemo && node.source_id === 'vega-core') return
     selectNode(node.source_id)
     if (stage === 'panopticon') {
       setStage('ghost_protocol')
@@ -555,8 +556,8 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
               data-muted={!isSelected && stage === 'ghost_protocol'}
               data-alert={!isCore && isAlert}
               data-core-state={isCore ? eyeState : undefined}
-              aria-disabled={isCore || undefined}
-              tabIndex={isCore ? -1 : undefined}
+              aria-disabled={(!publicDemo && isCore) || undefined}
+              tabIndex={!publicDemo && isCore ? -1 : undefined}
               onClick={() => handleNodeClick(node)}
               className={`flight-node group invisible absolute top-0 left-0 flex items-center gap-2 border ${ringClass} ${
                 isCore

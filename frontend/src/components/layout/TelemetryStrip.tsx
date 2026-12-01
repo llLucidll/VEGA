@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { formatTtl, measureTelemetry, sampleTelemetry } from '../../engine/telemetryMetrics'
+import { publicDemo } from '../../engine/publicDemo'
 import { useVegaStore } from '../../store/useVegaStore'
 
 const count = new Intl.NumberFormat()
@@ -37,8 +38,8 @@ export function TelemetryStrip() {
     simulated ? latestIngest : now,
     dataMode,
   )
-  const sourceLabel = simulated ? 'Replay' : liveReady ? 'Live' : liveStatus === 'disconnected' ? 'Offline' : 'Connecting'
-  const sourceTone = sourceLabel === 'Live' ? 'bg-emerald-400' : sourceLabel === 'Offline' ? 'bg-rose-400' : 'bg-amber-300'
+  const sourceLabel = publicDemo ? 'Streaming' : simulated ? 'Replay' : liveReady ? 'Live' : liveStatus === 'disconnected' ? 'Offline' : 'Connecting'
+  const sourceTone = sourceLabel === 'Live' || sourceLabel === 'Streaming' ? 'bg-emerald-400' : sourceLabel === 'Offline' ? 'bg-rose-400' : 'bg-amber-300'
 
   const metrics = (
     <>
@@ -53,9 +54,9 @@ export function TelemetryStrip() {
         label="Ingest rate"
         value={available ? count.format(eventsPerMinute) : '—'}
         unit={available ? 'evt/min' : undefined}
-        note={simulated ? '60 seconds of recorded ingest time, ending at the latest replayed event.' : 'Events ingested in the last 60 seconds.'}
+        note={simulated && !publicDemo ? '60 seconds of recorded ingest time, ending at the latest replayed event.' : 'Events ingested in the last 60 seconds.'}
       />
-      <Metric label="TTL" value={available ? formatTtl(ttl) : '—'} note="Telemetry retention countdown (minutes:seconds)." />
+      {!publicDemo && <Metric label="TTL" value={available ? formatTtl(ttl) : '—'} note="Telemetry retention countdown (minutes:seconds)." />}
       <Metric label="Active window" value={available ? windowId : '—'} />
       <Metric
         label="Nodes online"

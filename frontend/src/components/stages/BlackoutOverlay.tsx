@@ -2,7 +2,7 @@ import { AlertOctagon, ArrowLeft, ShieldAlert, ShieldCheck, Terminal } from 'luc
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { publicDemo } from '../../engine/publicDemo'
-import { resetPublicDemo, vegaSource } from '../../engine/sourceManager'
+import { vegaSource } from '../../engine/sourceManager'
 import { isWardenApprovalExpired, isWardenApprovalPending } from '../../engine/wardenApproval'
 import { useVegaStore } from '../../store/useVegaStore'
 import { VegaCoreMark } from '../layout/VegaCoreMark'
@@ -46,7 +46,7 @@ export function BlackoutOverlay() {
   const isExecuting = wardenDecision?.execution_status === 'executing'
   const isDenied = wardenDecision?.execution_status === 'denied'
   const containmentStatus = isContained
-    ? isAutoJev
+    ? publicDemo ? 'Threat contained' : isAutoJev
       ? isDryRun
         ? 'Auto-contained by Jev (dry run)'
         : 'Auto-contained by Jev — live enforcement active'
@@ -54,7 +54,7 @@ export function BlackoutOverlay() {
         ? 'Threat contained in dry run'
         : 'Threat contained — live enforcement active'
     : isExecuting
-      ? isDryRun
+      ? publicDemo ? 'Applying containment policy' : isDryRun
         ? 'Dry-run containment in progress'
         : 'Executing live containment'
       : isDenied
@@ -81,12 +81,6 @@ export function BlackoutOverlay() {
               <span className="warden-protocol">Blackout protocol</span>
             </div>
             <div className="flight-header-actions flex-wrap">
-              {publicDemo && (
-                <>
-                  <span className="flight-kicker">Demo · Synthetic telemetry</span>
-                  <button type="button" onClick={resetPublicDemo} className="flight-button">Reset demo</button>
-                </>
-              )}
               <button type="button" onClick={() => setStage('council')} className="flight-button">
                 <ArrowLeft aria-hidden="true" size={14} /> Council
               </button>

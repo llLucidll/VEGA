@@ -4,7 +4,6 @@ import { switchDataMode } from '../../engine/sourceManager'
 import { useVegaStore } from '../../store/useVegaStore'
 import { publicDemo } from '../../engine/publicDemo'
 import { PresenterBar } from './PresenterBar'
-import { PublicDemoControls } from './PublicDemoControls'
 import { TelemetryStrip } from './TelemetryStrip'
 import { VegaBrand } from './VegaBrand'
 
@@ -38,7 +37,7 @@ export function DashboardHeader({ onRecenter, onHeightChange }: DashboardHeaderP
             <span className="flight-kicker">Operations<br />workspace</span>
           </div>
           <div className="flight-header-actions flex-wrap">
-            {publicDemo ? <PublicDemoControls /> : (
+            {!publicDemo && (
               <button type="button" className="flight-button" onClick={() => switchDataMode(simulated ? 'LIVE' : 'SIMULATED')}>
                 {simulated ? <Radio size={14} aria-hidden="true" /> : <Clapperboard size={14} aria-hidden="true" />}
                 {simulated ? 'Switch to live' : 'Load demo'}

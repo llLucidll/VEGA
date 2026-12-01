@@ -1,10 +1,4 @@
-import type { MonitoredNode } from '../contracts/vega'
-
-export function isWorkstation(node: Pick<MonitoredNode, 'source_id' | 'role'>) {
-  return node.source_id.startsWith('vm-') && /\bworkstation\b/i.test(node.role)
-}
-
-// The incident fixture is authored for vm-a; other workstations have their own baseline listing.
+// The incident fixture is authored for vm-a; other hosts have their own baseline listing.
 export function interpretDemoCommand(input: string, host: string) {
   const hasIncidentFixture = host === 'vm-a'
   switch (input.trim()) {
