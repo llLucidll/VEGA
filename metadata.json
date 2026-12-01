@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8QEDN42VN17Z9H5AMGJYZ8V",
   "strategy": "manual-commit",
   "branch": "public-vega-demo",
-  "checkpoints_count": 9,
+  "checkpoints_count": 12,
   "files_touched": [
     "frontend/src/components/layout/TelemetryStrip.tsx",
     "frontend/src/components/stages/PanopticonCanvas.tsx"
@@ -15,17 +15,31 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": "/0/prompt.txt"
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
+  "token_usage": {
+    "input_tokens": 49913,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1532928,
+    "output_tokens": 6194,
+    "api_call_count": 17
+  },
   "redaction": {
-    "replacements": 0,
+    "replacements": 10,
     "layers": {
-      "betterleaks": 0,
+      "betterleaks": 4,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 0,
       "credentialed_uri": 0,
-      "entropy": 0,
+      "entropy": 10,
       "key_context": 0,
       "provider_token": 0,
       "shell_stdin": 0
