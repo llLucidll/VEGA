@@ -5,19 +5,20 @@ import vegaCoreGreen from '../../assets/vega-core-alert.png'
 import vegaCorePurple from '../../assets/vega-core-council.png'
 import vegaCoreRed from '../../assets/vega-core-warden.png'
 import type { MonitoredNode } from '../../contracts/vega'
-import { drawTopologyDots, type TopologyHover } from '../../engine/drawTopologyDots'
-import { drawTopologyPentagram } from '../../engine/drawTopologyPentagram'
+import { angleDelta, drawGlobe, globeAnchors, globeFacing, globeMesh, globeRotation, type GlobePoint } from '../../engine/topologyGlobe'
 import { particleBus } from '../../engine/particleBus'
-import { packTopology, spacePentagramTopology, type NodeBounds, type Point } from '../../engine/topologyLayout'
+import type { Point } from '../../engine/topologyLayout'
 import { useVegaEyeState } from '../../store/useVegaEyeState'
+import { publicDemo } from '../../engine/publicDemo'
 import { useVegaStore } from '../../store/useVegaStore'
 import { VegaEye } from '../layout/VegaEye'
+import './topology-globe.css'
 
-type CanvasDrag =
-  | { kind: 'pan'; pointerId: number; last: Point }
-  | { kind: 'node'; pointerId: number; nodeId: string; start: Point; offset: Point; moving: boolean }
+type CanvasDrag = { kind: 'orbit' | 'pan'; pointerId: number; start: Point; last: Point; moving: boolean }
 
+const MIN_ZOOM = 50
 const DEFAULT_ZOOM = 100
+const MAX_ZOOM = 150
 const ZOOM_STEP = 10
 
 const CORE_ARTWORK = {
@@ -34,12 +35,13 @@ export interface PanopticonHandle {
 export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const frontCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const nodeElRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
   const pan = useRef({ x: 0, y: 0 })
   const orbitSeconds = useRef(0)
-  const positionsRef = useRef(new Map<string, Point>())
-  const layoutIds = useRef<string[]>([])
-  const manualLayout = useRef(false)
+  const anchors = useRef(new Map<string, GlobePoint>())
+  const surface = useRef(globeMesh(0))
+  const orbit = useRef({ yaw: 0, pitch: 0 })
 
   const eyeState = useVegaEyeState()
   const wardenCore = eyeState === 'warden'
@@ -55,6 +57,7 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
   useImperativeHandle(ref, () => ({
     recenter: () => {
       pan.current = { x: 0, y: 0 }
+      orbit.current = { yaw: 0, pitch: 0 }
     },
   }), [])
 
@@ -74,32 +77,40 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
     const el = containerRef.current
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    if (!el || !canvas || !ctx) return
+    const frontCanvas = frontCanvasRef.current
+    const frontCtx = frontCanvas?.getContext('2d')
+    if (!el || !canvas || !ctx || !frontCanvas || !frontCtx) return
 
-    const dpr = window.devicePixelRatio || 1
+    if (!size.width || !size.height) return
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
     canvas.width = size.width * dpr
     canvas.height = size.height * dpr
+    frontCanvas.width = canvas.width
+    frontCanvas.height = canvas.height
 
     const origin = { x: size.width / 2, y: size.height / 2 }
     const camera = { x: 0, y: 0, zoom: useVegaStore.getState().zoomPercent / DEFAULT_ZOOM, panWeight: 1 }
-    const hover: TopologyHover = { x: 0, y: 0, strength: 0, motion: 0 }
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const radius = Math.max(28, Math.min(size.width * .41, (size.height - 20) * .44))
     let hoverTarget: Point | null = null
+    let hoveringNode = false
     let drag: CanvasDrag | null = null
     let suppressPointerClick = false
-    let target: { id: string; point: Point } | undefined
-    let needsLayout = true
+    const view = { ...orbit.current }
+    const nudgeOrbit = (dx: number, dy: number) => {
+      orbit.current.yaw = angleDelta(0, view.yaw + dx)
+      orbit.current.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, view.pitch - dy))
+      Object.assign(view, orbit.current)
+    }
     let measuredNodes: MonitoredNode[] | undefined
-    let pentagramRadius = 0
-    let fitZoom = 1
-    const bounds = new Map<string, NodeBounds>()
-    const measureCards = new ResizeObserver(() => { needsLayout = true })
+    let positions = new Map<string, GlobePoint>()
+    let backdropOrigin = ''
 
     const canInteract = () => useVegaStore.getState().stage === 'panopticon'
     const movePan = (dx: number, dy: number) => {
       let limitX = size.width / (2 * camera.zoom)
       let limitY = size.height / (2 * camera.zoom)
-      for (const { x, y } of positionsRef.current.values()) {
+      for (const { x, y } of positions.values()) {
         limitX = Math.max(limitX, Math.abs(x) + 64)
         limitY = Math.max(limitY, Math.abs(y) + 64)
       }
@@ -107,23 +118,10 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       pan.current.y = Math.max(-limitY, Math.min(limitY, pan.current.y + dy / camera.zoom))
     }
 
-    const onWheel = (event: WheelEvent) => {
-      if (!canInteract() || event.ctrlKey || event.metaKey) return
-      event.preventDefault()
-      if (drag) return
-      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? size.height : 1
-      const horizontal = event.shiftKey && event.deltaX === 0
-      movePan((horizontal ? event.deltaY : event.deltaX) * scale, horizontal ? 0 : event.deltaY * scale)
-    }
-
     const localPoint = (event: PointerEvent): Point => {
       const rect = el.getBoundingClientRect()
       return { x: event.clientX - rect.left, y: event.clientY - rect.top }
     }
-    const toWorld = (point: Point): Point => ({
-      x: (point.x - origin.x) / camera.zoom,
-      y: (point.y - origin.y) / camera.zoom,
-    })
     const getButton = (event: PointerEvent) =>
       event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button') : null
 
@@ -132,66 +130,39 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       suppressPointerClick = false
       if (!canInteract()) return
       hoverTarget = null
-      const button = getButton(event)
       const point = localPoint(event)
-      if (button) {
-        const id = button.dataset.nodeId
-        const position = id && positionsRef.current.get(id)
-        if (!id || id === 'vega-core' || !position) return
-        const world = toWorld(point)
-        drag = {
-          kind: 'node',
-          pointerId: event.pointerId,
-          nodeId: id,
-          start: point,
-          offset: { x: position.x - world.x, y: position.y - world.y },
-          moving: false,
-        }
-        return
-      }
-      el.setPointerCapture(event.pointerId)
-      drag = { kind: 'pan', pointerId: event.pointerId, last: point }
-      el.dataset.dragging = 'true'
+      drag = { kind: event.shiftKey ? 'pan' : 'orbit', pointerId: event.pointerId, start: point, last: point, moving: false }
     }
 
     const onPointerMove = (event: PointerEvent) => {
       if (!canInteract()) return
       const point = localPoint(event)
       if (!drag) {
-        if (event.buttons === 0 && event.pointerType !== 'touch' && !getButton(event)) {
-          if (!hoverTarget) {
-            hover.x = point.x
-            hover.y = point.y
-          }
-          hoverTarget = point
-        } else {
-          hoverTarget = null
-        }
+        hoveringNode = Boolean(getButton(event))
+        hoverTarget = event.buttons === 0 && event.pointerType !== 'touch' && !hoveringNode ? point : null
         return
       }
       if (drag.pointerId !== event.pointerId) return
-      if (drag.kind === 'pan') {
-        movePan(drag.last.x - point.x, drag.last.y - point.y)
-        drag.last = point
-        return
-      }
       if (!drag.moving) {
-        if (Math.hypot(point.x - drag.start.x, point.y - drag.start.y) < 5) return
-        // Capture only after the threshold so a normal click still reaches the card.
+        if (Math.hypot(point.x - drag.start.x, point.y - drag.start.y) < 4) return
         el.setPointerCapture(event.pointerId)
         drag.moving = true
         suppressPointerClick = true
-        nodeElRefs.current.get(drag.nodeId)?.setAttribute('data-moving', 'true')
         el.dataset.dragging = 'true'
       }
-      const world = toWorld(point)
-      target = { id: drag.nodeId, point: { x: world.x + drag.offset.x, y: world.y + drag.offset.y } }
+      const dx = point.x - drag.last.x, dy = point.y - drag.last.y
+      if (drag.kind === 'pan') movePan(-dx, -dy)
+      else {
+        const sensitivity = 1 / Math.max(48, radius * camera.zoom)
+        nudgeOrbit(dx * sensitivity, dy * sensitivity)
+      }
+      drag.last = point
     }
 
     const endDrag = (pointerId: number) => {
       if (drag?.pointerId !== pointerId) return
-      if (drag.kind === 'node') nodeElRefs.current.get(drag.nodeId)?.removeAttribute('data-moving')
       drag = null
+      hoveringNode = false
       delete el.dataset.dragging
     }
     const onPointerEnd = (event: PointerEvent) => endDrag(event.pointerId)
@@ -199,6 +170,7 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       if (event.target === el) endDrag(event.pointerId)
     }
     const onPointerLeave = (event: PointerEvent) => {
+      hoveringNode = false
       hoverTarget = null
       if (drag && !el.hasPointerCapture(event.pointerId)) endDrag(event.pointerId)
     }
@@ -214,29 +186,35 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       if (event.target !== el || !canInteract() || drag || event.altKey || event.ctrlKey || event.metaKey) return
       switch (event.key) {
         case 'ArrowLeft':
-          movePan(-48, 0)
+          if (event.shiftKey) movePan(-48, 0)
+          else nudgeOrbit(-.24, 0)
           break
         case 'ArrowRight':
-          movePan(48, 0)
+          if (event.shiftKey) movePan(48, 0)
+          else nudgeOrbit(.24, 0)
           break
         case 'ArrowUp':
-          movePan(0, -48)
+          if (event.shiftKey) movePan(0, -48)
+          else nudgeOrbit(0, -.24)
           break
         case 'ArrowDown':
-          movePan(0, 48)
+          if (event.shiftKey) movePan(0, 48)
+          else nudgeOrbit(0, .24)
           break
         case 'Home':
           pan.current = { x: 0, y: 0 }
+          orbit.current = { yaw: 0, pitch: 0 }
+          Object.assign(view, orbit.current)
           break
         case '-': {
           const s = useVegaStore.getState()
-          s.setZoomPercent(s.zoomPercent - ZOOM_STEP)
+          s.setZoomPercent(Math.max(MIN_ZOOM, s.zoomPercent - ZOOM_STEP))
           break
         }
         case '=':
         case '+': {
           const s = useVegaStore.getState()
-          s.setZoomPercent(s.zoomPercent + ZOOM_STEP)
+          s.setZoomPercent(Math.min(MAX_ZOOM, s.zoomPercent + ZOOM_STEP))
           break
         }
         case '0':
@@ -248,7 +226,6 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       event.preventDefault()
     }
 
-    el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('pointerdown', onPointerDown)
     el.addEventListener('pointermove', onPointerMove)
     el.addEventListener('pointerleave', onPointerLeave)
@@ -260,73 +237,79 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
 
     let rafId = 0
     let lastTime = performance.now()
+    let lastFocus: string | null = null
+    let focusStartedAt = 0
 
     const render = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000)
       lastTime = now
 
       const state = useVegaStore.getState()
-      // Wait for React to mount new cards, and finish any drag before rebalancing.
-      if (!drag && !target && state.nodes !== measuredNodes) {
-        const ids = state.nodes.map((node) => node.source_id).sort()
-        if (ids.every((id) => nodeElRefs.current.has(id))) {
-          const rosterChanged =
-            ids.length !== layoutIds.current.length || ids.some((id, i) => id !== layoutIds.current[i])
-          if (!measuredNodes || rosterChanged) {
-            measureCards.disconnect()
-            for (const card of nodeElRefs.current.values()) measureCards.observe(card)
-            needsLayout = true
-          }
-          if (rosterChanged) {
-            layoutIds.current = ids
-            manualLayout.current = false
-          }
-          measuredNodes = state.nodes
+      if (state.nodes !== measuredNodes && !drag) {
+        const ids = state.nodes.map((node) => node.source_id)
+        if (ids.length !== anchors.current.size || ids.some((id) => !anchors.current.has(id))) {
+          surface.current = globeMesh(ids.filter((id) => id !== 'vega-core').length)
+          anchors.current = globeAnchors(ids, surface.current.vertices)
         }
+        measuredNodes = state.nodes
       }
-
-      if (needsLayout) {
-        bounds.clear()
-        for (const id of layoutIds.current) {
-          const card = nodeElRefs.current.get(id)
-          if (card) bounds.set(id, { width: card.offsetWidth, height: card.offsetHeight })
-        }
-      }
-      if (needsLayout || target) {
-        if (needsLayout) {
-          const { positions, radius } = spacePentagramTopology(bounds)
-          pentagramRadius = radius
-          const frame = { x: radius, y: radius }
-          for (const [id, point] of positions) {
-            const card = bounds.get(id)!
-            frame.x = Math.max(frame.x, Math.abs(point.x) + card.width / 2)
-            frame.y = Math.max(frame.y, Math.abs(point.y) + card.height / 2)
-          }
-          // Fit the pentagram and badges, but keep dense layouts readable and pannable.
-          fitZoom = Math.max(0.55, Math.min(1, (size.width / 2 - 24) / frame.x, (size.height / 2 - 98) / frame.y))
-          if (!manualLayout.current) positionsRef.current = positions
-        }
-        if (target) manualLayout.current = true
-        if (manualLayout.current) positionsRef.current = packTopology(positionsRef.current, bounds, target)
-        needsLayout = false
-        target = undefined
-      }
-      const positions = positionsRef.current
-      if (state.stage !== 'panopticon') hoverTarget = null
       const isGhost = state.stage === 'ghost_protocol'
+      const onOverview = state.stage === 'panopticon'
+      const still = reducedMotion.matches
+      const active = document.activeElement
+      const holdView = drag !== null || (
+        onOverview && (hoveringNode || (active instanceof HTMLElement && el.contains(active) && Boolean(active.dataset.nodeId) && active.matches(':focus-visible')))
+      )
+      if (!onOverview) {
+        hoveringNode = false
+        hoverTarget = null
+      }
       const focusId =
         state.selectedNodeId ??
         state.findings.at(-1)?.source_id ??
         state.nodes.find((n) => n.source_id !== 'vega-core')?.source_id ??
         'vega-core'
+      const focusAnchor = anchors.current.get(focusId)
+      if (!still && onOverview && !holdView) orbitSeconds.current += dt
+      if (!holdView) {
+        const time = orbitSeconds.current
+        const desired = isGhost && focusAnchor ? globeFacing(focusAnchor) : orbit.current
+        const hoverYaw = hoverTarget ? (hoverTarget.x / size.width - .5) * .22 : 0
+        const hoverPitch = hoverTarget ? (.5 - hoverTarget.y / size.height) * .16 : 0
+        const yaw = desired.yaw + (!still && onOverview ? Math.sin(time * .36) * .12 + hoverYaw : 0)
+        const pitch = desired.pitch + (isGhost && focusAnchor && focusId !== 'vega-core' ? -.4 : 0) + (!still && onOverview ? Math.sin(time * .29) * .075 + hoverPitch : 0)
+        const ease = still ? 1 : 1 - Math.exp(-(isGhost ? 8 : 5) * dt)
+        view.yaw = angleDelta(0, view.yaw + angleDelta(view.yaw, yaw) * ease)
+        view.pitch += (pitch - view.pitch) * ease
+      }
+      const rotation = globeRotation(view.yaw, view.pitch)
+      positions.clear()
+      for (const [id, anchor] of anchors.current) {
+        const p = rotation.project(anchor)
+        positions.set(id, { x: p.x * radius, y: p.y * radius, z: p.z })
+      }
       const focusPos = positions.get(focusId)
+      const activeFocus = isGhost ? `${focusId}:${state.selectedEventId ?? ''}` : null
+      if (activeFocus !== lastFocus) {
+        focusStartedAt = now
+        lastFocus = activeFocus
+      }
+      const focusProgress = reducedMotion.matches ? 1 : Math.min(1, (now - focusStartedAt) / 850)
+      const narrow = window.innerWidth < 960
+      const core = positions.get('vega-core')
+      const dx = focusPos && core ? core.x - focusPos.x : 0
+      const dy = focusPos && core ? core.y - focusPos.y : 0
+      // Keep the hub and inspected endpoint in frame beside the evidence drawer.
+      const contextZoom = Math.max(0.38, Math.min(1.24,
+        Math.max(0, size.width - 410) / (Math.abs(dx) + 280),
+        size.height / (Math.abs(dy) + 230),
+      ))
+      const targetZoom = isGhost ? (narrow ? 1.06 : contextZoom) : state.zoomPercent / DEFAULT_ZOOM
+      const targetX = isGhost && focusPos ? focusPos.x + (narrow ? 0 : dx * 0.5 + 205 / targetZoom) : 0
+      const mobileDrawerSpace = Math.max(0, Math.min(window.innerHeight * 0.42, size.height - 16))
+      const targetY = isGhost && focusPos ? focusPos.y + (narrow ? mobileDrawerSpace / (2 * targetZoom) : dy * 0.5) : 0
 
-      // Smooth camera target: zoom into selected node and shift left to leave room for Ghost Protocol drawer
-      const targetZoom = isGhost ? 1.42 : fitZoom * state.zoomPercent / DEFAULT_ZOOM
-      const targetX = isGhost && focusPos ? focusPos.x + 130 : 0
-      const targetY = isGhost && focusPos ? focusPos.y : 0
-
-      const lerp = 1 - Math.exp(-6 * dt)
+      const lerp = reducedMotion.matches ? 1 : 1 - Math.exp(-6 * dt)
       camera.x += (targetX - camera.x) * lerp
       camera.y += (targetY - camera.y) * lerp
       if (!drag || isGhost) {
@@ -343,30 +326,43 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
 
       origin.x = size.width / 2 - cameraX * camera.zoom
       origin.y = size.height / 2 - cameraY * camera.zoom
+      // Anchor the halo and its grid cutout to the same projected center as the mesh.
+      const plotCenter = `${origin.x.toFixed(1)}px ${origin.y.toFixed(1)}px`
+      if (plotCenter !== backdropOrigin) {
+        el.style.setProperty('--plot-center', plotCenter)
+        backdropOrigin = plotCenter
+      }
       const toScreen = (wx: number, wy: number) => ({
         sx: origin.x + wx * camera.zoom,
         sy: origin.y + wy * camera.zoom,
       })
 
-      const hoverEase = 1 - Math.exp(-18 * dt)
-      const targetPoint = !drag && !reducedMotion.matches ? hoverTarget : null
-      let motion = 0
-      if (targetPoint) {
-        const dx = targetPoint.x - hover.x
-        const dy = targetPoint.y - hover.y
-        motion = Math.min(1, Math.hypot(dx, dy) / 60)
-        hover.x += dx * hoverEase
-        hover.y += dy * hoverEase
-      }
-      hover.strength = reducedMotion.matches
-        ? 0
-        : hover.strength + ((targetPoint ? 1 : 0) - hover.strength) * hoverEase
-      hover.motion += (motion - hover.motion) * hoverEase
-      if (!reducedMotion.matches) orbitSeconds.current += Math.max(0, dt)
-      drawTopologyDots(ctx, size.width, size.height, origin, camera.zoom, hover, orbitSeconds.current)
-      if (pentagramRadius > 0) drawTopologyPentagram(ctx, origin, pentagramRadius * camera.zoom)
+      const mesh = surface.current.vertices.map(rotation.project)
+      const segments = surface.current.segments
+      drawGlobe(ctx, origin, radius * camera.zoom, mesh, segments, isGhost ? .29 : 1, false)
+      frontCtx.save()
+      frontCtx.scale(dpr, dpr)
+      frontCtx.clearRect(0, 0, size.width, size.height)
+      drawGlobe(frontCtx, origin, radius * camera.zoom, mesh, segments, isGhost ? .29 : 1, true)
 
-      // Draw edges
+      for (const node of state.nodes) {
+        const p = positions.get(node.source_id)
+        if (!p || node.source_id === 'vega-core') continue
+        const visible = p.z >= 0
+        const layer = visible ? frontCtx : ctx
+        const { sx, sy } = toScreen(p.x, p.y)
+        const alert = node.status === 'elevated' || node.status === 'compromised'
+        layer.fillStyle = alert ? '#ff907d' : visible ? '#b6f1ff' : '#6991ae'
+        layer.globalAlpha = (visible ? .95 : .48) * (isGhost && node.source_id !== focusId ? .42 : 1)
+        layer.beginPath()
+        layer.arc(sx, sy, visible ? 3.5 : 2.4, 0, Math.PI * 2)
+        layer.fill()
+        layer.globalAlpha = 1
+      }
+      frontCtx.restore()
+
+      // Only these links represent real telemetry; the sphere is an orientation guide.
+      const nodeStatus = new Map(state.nodes.map((node) => [node.source_id, node.status]))
       for (const edge of state.edges) {
         const p1 = positions.get(edge.from)
         const p2 = positions.get(edge.to)
@@ -374,16 +370,19 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
         const s1 = toScreen(p1.x, p1.y)
         const s2 = toScreen(p2.x, p2.y)
 
-        const fromNode = state.nodes.find((n) => n.source_id === edge.from)
-        const toNode = state.nodes.find((n) => n.source_id === edge.to)
-        const isIsolated = fromNode?.status === 'isolated' || toNode?.status === 'isolated'
+        const isIsolated = nodeStatus.get(edge.from) === 'isolated' || nodeStatus.get(edge.to) === 'isolated'
         const isPeerLink = edge.from !== 'vega-core' && edge.to !== 'vega-core'
 
         ctx.beginPath()
         ctx.moveTo(s1.sx, s1.sy)
         ctx.lineTo(s2.sx, s2.sy)
 
-        if (isIsolated) {
+        const focusedEdge = isGhost && (edge.from === focusId || edge.to === focusId)
+        ctx.globalAlpha = isGhost && !focusedEdge ? 0.22 : 1
+        if (focusedEdge && !isIsolated) {
+          ctx.strokeStyle = 'rgba(250, 184, 108, 0.88)'
+          ctx.lineWidth = 1.6
+        } else if (isIsolated) {
           ctx.strokeStyle = isPeerLink ? 'rgba(248, 113, 113, 0.45)' : 'rgba(100, 116, 139, 0.24)'
           ctx.setLineDash([5, 5])
           ctx.lineWidth = isPeerLink ? 1.4 : 1
@@ -391,18 +390,30 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
           ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)'
           ctx.lineWidth = 2
         } else if (isPeerLink) {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)'
+          ctx.strokeStyle = 'rgba(118, 219, 236, 0.64)'
           ctx.lineWidth = 1.6
         } else {
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)'
+          ctx.strokeStyle = 'rgba(118, 219, 236, 0.28)'
           ctx.lineWidth = 1.1
         }
         ctx.stroke()
         ctx.setLineDash([])
+        ctx.globalAlpha = 1
+        if (focusedEdge && !isIsolated && focusProgress < 1) {
+          const [start, end] = edge.from === focusId ? [s1, s2] : [s2, s1]
+          const pulse = 1 - (1 - focusProgress) ** 2
+          const x = start.sx + (end.sx - start.sx) * pulse
+          const y = start.sy + (end.sy - start.sy) * pulse
+          ctx.beginPath()
+          ctx.arc(x, y, 3, 0, Math.PI * 2)
+          ctx.fillStyle = '#fff1d4'
+          ctx.fill()
+        }
       }
 
       // Draw expanding alert pulse rings on elevated/compromised nodes
       for (const node of state.nodes) {
+        if (reducedMotion.matches || (isGhost && node.source_id !== focusId)) continue
         if (node.status !== 'elevated' && node.status !== 'compromised') continue
         const pos = positions.get(node.source_id)
         if (!pos) continue
@@ -419,6 +430,7 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       // Draw animated telemetry particles
       const particles = particleBus.step(dt)
       for (const p of particles) {
+        if (reducedMotion.matches || (isGhost && p.from !== focusId && p.to !== focusId)) continue
         const p1 = positions.get(p.from)
         const p2 = positions.get(p.to)
         if (!p1 || !p2) continue
@@ -452,10 +464,17 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
         const pos = positions.get(node.source_id)
         if (!el || !pos) continue
         const { sx, sy } = toScreen(pos.x, pos.y)
-        // Scale cards with their world positions when zooming out so they stay separated.
-        // Keep the existing card size during the inspection camera's zoom-in.
-        el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%) scale(${Math.min(1, camera.zoom)})`
-        if (!el.style.visibility) el.style.visibility = 'visible'
+        const core = node.source_id === 'vega-core'
+        const visible = core || pos.z >= 0
+        const labelScale = core ? Math.min(1, camera.zoom) : .87 + Math.max(0, pos.z) * .13
+        const right = sx < size.width - 140
+        const offset = core ? '-50%' : right ? '9px' : 'calc(-100% - 9px)'
+        const labelSide = right ? 'right' : 'left'
+        if (!core && el.dataset.labelSide !== labelSide) el.dataset.labelSide = labelSide
+        const transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) translate(${offset}, -50%) scale(${labelScale.toFixed(3)})`
+        if (el.style.transform !== transform) el.style.transform = transform
+        const visibility = visible ? 'visible' : 'hidden'
+        if (el.style.visibility !== visibility) el.style.visibility = visibility
       }
 
       rafId = window.requestAnimationFrame(render)
@@ -464,13 +483,11 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
     rafId = window.requestAnimationFrame(render)
     return () => {
       window.cancelAnimationFrame(rafId)
-      measureCards.disconnect()
       if (drag) {
         const pointerId = drag.pointerId
         endDrag(pointerId)
         if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId)
       }
-      el.removeEventListener('wheel', onWheel)
       el.removeEventListener('pointerdown', onPointerDown)
       el.removeEventListener('pointermove', onPointerMove)
       el.removeEventListener('pointerleave', onPointerLeave)
@@ -483,7 +500,7 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
   }, [size])
 
   const handleNodeClick = (node: MonitoredNode) => {
-    if (node.source_id === 'vega-core') return
+    if (!publicDemo && node.source_id === 'vega-core') return
     selectNode(node.source_id)
     if (stage === 'panopticon') {
       setStage('ghost_protocol')
@@ -496,14 +513,16 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       role="region"
       inert={stage === 'blackout'}
       aria-label="Topology canvas"
-      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home - = 0"
+      aria-description="Drag or use arrow keys to rotate. Hold Shift to pan."
+      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight Home - = 0"
       tabIndex={0}
-      className="relative h-full w-full touch-none cursor-grab overflow-clip select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-300 data-[dragging=true]:cursor-grabbing"
+      className="topology-globe relative h-full w-full touch-none cursor-grab overflow-clip select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-300 data-[dragging=true]:cursor-grabbing"
     >
-      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+      <canvas aria-hidden="true" ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+      <canvas aria-hidden="true" ref={frontCanvasRef} className="pointer-events-none absolute inset-0 z-[2] h-full w-full" />
 
-      {/* Interactive HTML Node Badges synced to Canvas coordinates */}
-      <div className="absolute inset-0 z-0">
+      {/* No stacking context here: the front mesh sits above the hub, below endpoint labels. */}
+      <div className="absolute inset-0">
         {nodes.map((node) => {
           const isCore = node.source_id === 'vega-core'
           const isSelected = selectedNodeId === node.source_id
@@ -529,16 +548,25 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
               }}
               type="button"
               data-node-id={node.source_id}
+              data-inspected={!isCore && isSelected && stage === 'ghost_protocol'}
+              data-muted={!isSelected && stage === 'ghost_protocol'}
+              data-alert={!isCore && isAlert}
               data-core-state={isCore ? eyeState : undefined}
-              aria-disabled={isCore || undefined}
-              tabIndex={isCore ? -1 : undefined}
+              aria-disabled={(!publicDemo && isCore) || undefined}
+              tabIndex={!publicDemo && isCore ? -1 : undefined}
               onClick={() => handleNodeClick(node)}
-              className={`group invisible absolute top-0 left-0 flex items-center gap-2 border backdrop-blur-md ${ringClass} ${
+              className={`flight-node group invisible absolute top-0 left-0 flex items-center gap-2 border ${ringClass} ${
                 isCore
                   ? 'size-52 cursor-default flex-col justify-center overflow-hidden rounded-full px-5 text-center transition-[background-color,border-color,box-shadow] motion-reduce:transition-none'
-                  : `rounded-xl px-2.5 py-1.5 text-left transition-colors ${stage === 'panopticon' ? 'cursor-grab data-[moving=true]:cursor-grabbing' : 'cursor-pointer'}`
+                  : `rounded-xl px-2.5 py-1.5 text-left transition-colors ${stage === 'panopticon' ? 'cursor-grab' : 'cursor-pointer'}`
               }`}
             >
+              {isSelected && stage === 'ghost_protocol' && (
+                <span className="node-swarm" data-core={isCore} aria-hidden="true">
+                  <i /><i /><i />
+                </span>
+              )}
+              {!isCore && isSelected && stage === 'ghost_protocol' && <span key={node.source_id} className="flight-lock" aria-hidden="true" />}
               {isCore && (
                 <>
                   <img
@@ -586,7 +614,7 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
                   {node.identity_sealed && (
                     <span
                       title="Employee identity sealed in separate Red Team store"
-                      className="inline-flex items-center gap-0.5 rounded bg-slate-800/90 px-1 py-0.5 font-mono-tabular text-[9px] text-slate-400"
+                      className="globe-identity inline-flex items-center gap-0.5 rounded bg-slate-800/90 px-1 py-0.5 font-mono-tabular text-[9px] text-slate-400"
                     >
                       <Lock className="h-2 w-2" />
                       {node.pseudonym}
@@ -594,7 +622,7 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
                   )}
                 </div>
                 {!isCore && (
-                  <div className="text-[10px] text-slate-400">
+                  <div className="globe-node-role text-[10px] text-slate-400">
                     {isIsolated
                       ? dataMode === 'LIVE' && wardenDecision?.dry_run !== true
                         ? 'ISOLATED'

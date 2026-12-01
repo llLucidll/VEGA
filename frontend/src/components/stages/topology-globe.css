@@ -1,0 +1,123 @@
+.flight-plot .topology-globe {
+  background:
+    radial-gradient(ellipse 46% 57% at var(--plot-center, 50% 50%), color-mix(in srgb, var(--flight-amber) 18%, transparent), color-mix(in srgb, var(--flight-amber) 8%, transparent) 43%, transparent 100%),
+    linear-gradient(165deg, #1c1814, #141210 57%, #0e0d0b);
+}
+.topology-globe::before,
+.topology-globe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.topology-globe::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--flight-amber) 24%, transparent) 0.8px, transparent 1.35px) center / 22px 22px;
+  mask-image: radial-gradient(ellipse 54% 64% at var(--plot-center, 50% 50%), transparent 38%, #000 100%);
+}
+.topology-globe::after {
+  --scope-mark: color-mix(in srgb, var(--flight-amber) 34%, transparent);
+  --scope-line: linear-gradient(var(--scope-mark), var(--scope-mark));
+  background:
+    var(--scope-line) 12px 12px / 19px 1px,
+    var(--scope-line) 12px 12px / 1px 15px,
+    var(--scope-line) right 12px top 12px / 19px 1px,
+    var(--scope-line) right 12px top 12px / 1px 15px,
+    var(--scope-line) left 12px bottom 12px / 19px 1px,
+    var(--scope-line) left 12px bottom 12px / 1px 15px,
+    var(--scope-line) right 12px bottom 12px / 19px 1px,
+    var(--scope-line) right 12px bottom 12px / 1px 15px,
+    linear-gradient(90deg, transparent, var(--scope-mark) 50%, transparent) 50% 94% / 78% 1px,
+    repeating-linear-gradient(90deg, var(--scope-mark) 0 1px, transparent 1px 20px) center bottom 12px / min(42%, 240px) 5px;
+  background-repeat: no-repeat;
+}
+.flight-plot .topology-globe .vega-core { z-index: 1; width: 86px; height: 86px; gap: 3px; padding: 0; }
+.topology-globe .vega-core svg { width: 45px; }
+.topology-globe .vega-core .font-display { font-size: 9px; }
+.flight-plot .topology-globe .flight-node:not(.vega-core) {
+  --node-tint: #103c58;
+  z-index: 3;
+  background: var(--node-tint);
+  border: 1px solid #84c1e35e;
+  border-radius: 2px;
+  gap: 4px;
+  min-height: 23px;
+  padding: 2px 5px;
+  box-shadow: 0 2px 8px #050e1866;
+}
+.flight-plot .topology-globe .flight-node:not(.vega-core):is(:hover, :focus-visible, [data-inspected='true']) {
+  --node-tint: #4d3421;
+  z-index: 4;
+  border-color: var(--flight-amber);
+}
+.flight-plot .topology-globe .flight-node[data-alert='true'] { --node-tint: #63302f; }
+.flight-plot .topology-globe .flight-node:not(.vega-core) > div:first-of-type { width: 13px; height: 13px; background: transparent; }
+.topology-globe .flight-node:not(.vega-core) > div:first-of-type svg { width: 11px; height: 11px; }
+.topology-globe .flight-node[data-inspected='false'] :is(.globe-identity, .globe-node-role) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Extend the label's hit area over its vertex. */
+.topology-globe [data-label-side]::before {
+  content: '';
+  position: absolute;
+  inset: -4px -4px -4px -17px;
+}
+.topology-globe [data-label-side='left']::before { inset-inline: -4px -17px; }
+.topology-globe[data-dragging='true'] .flight-node { cursor: grabbing; }
+.flight-plot:has(.topology-globe) .flight-plot-header { z-index: 5; }
+.globe-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; color: #b5c8d8; font: 10px/1.5 var(--font-mono); }
+.globe-legend span::before { content: ''; display: inline-block; width: 9px; margin-right: 4px; vertical-align: middle; border-top: 1px solid #b4ccdf; }
+.globe-legend span + span::before { border-top: 2px solid #76dbec; }
+@media (max-width: 520px) {
+  .flight-plot .topology-globe .vega-core { width: 58px; height: 58px; }
+  .topology-globe .vega-core svg { width: 32px; }
+  .topology-globe .vega-core .font-display { font-size: 7px; }
+  .flight-plot .topology-globe .flight-node:not(.vega-core) { gap: 2px; }
+}
+
+.node-swarm {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(76px, calc(100% + 20px));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+}
+.node-swarm[data-core='true'] { width: 92%; }
+.node-swarm i {
+  position: absolute;
+  inset: 31% 3%;
+  border: 1px solid color-mix(in srgb, var(--scout-color, #7dd3fc) 30%, transparent);
+  border-radius: 50%;
+  transform: rotate(var(--scout-tilt, -18deg));
+}
+.node-swarm i:nth-child(2) { --scout-tilt: 48deg; --scout-delay: -2.6s; --scout-period: 7s; --scout-color: #86efac; }
+.node-swarm i:nth-child(3) { --scout-tilt: 108deg; --scout-delay: -5.3s; --scout-period: 9s; --scout-color: #c4b5fd; }
+.node-swarm i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--scout-color, #7dd3fc);
+  box-shadow: 0 0 9px 2px var(--scout-color, #7dd3fc);
+  offset-path: ellipse(50% 50% at 50% 50%);
+  animation: node-swarm-orbit var(--scout-period, 8s) var(--scout-delay, 0s) linear infinite;
+}
+@keyframes node-swarm-orbit {
+  25% { opacity: .45; scale: .72; }
+  75% { opacity: 1; scale: 1.15; }
+  to { offset-distance: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-swarm i::after { animation-play-state: paused; }
+}

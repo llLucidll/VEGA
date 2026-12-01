@@ -32,10 +32,10 @@ export function CouncilView({ headerHeight }: { headerHeight: number }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
           style={{ paddingTop: `max(8rem, ${headerHeight + 16}px)` }}
-          className="absolute inset-0 z-20 flex flex-col overflow-y-auto bg-[#050811]/88 px-4 pb-20 backdrop-blur-md sm:px-6"
+          className="council-screen absolute inset-0 z-20 flex flex-col overflow-y-auto bg-[#050811]/88 px-4 pb-20 backdrop-blur-md sm:px-6"
         >
           {/* Header */}
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
+          <div className="council-heading mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 font-mono-tabular text-[11px] tracking-[0.22em] text-purple-400 uppercase">
                 <VegaEye state={eyeState} className="h-auto w-7 shrink-0" />
@@ -59,7 +59,7 @@ export function CouncilView({ headerHeight }: { headerHeight: number }) {
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="council-actions flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setStage('panopticon')}
@@ -92,9 +92,9 @@ export function CouncilView({ headerHeight }: { headerHeight: number }) {
           </div>
 
           {/* Evidence & Reasoning Grid */}
-          <div className="mx-auto mt-6 grid w-full max-w-6xl grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="council-reading mx-auto mt-6 grid w-full max-w-6xl grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Left: Sentinel Correlator Report */}
-            <div className="vega-panel rounded-2xl p-5 lg:col-span-5">
+            <div className="council-handoff vega-panel rounded-2xl p-5 lg:col-span-5">
               <header className="truncate border-b border-slate-800/80 pb-3">
                 <span className="font-mono-tabular text-[11px] font-medium tracking-wider text-sky-300/90 uppercase">
                   Sentinel Correlator Handoff{councilSignal && ':'}
@@ -152,7 +152,7 @@ export function CouncilView({ headerHeight }: { headerHeight: number }) {
                             selectEvent(eid)
                             setChronosExpanded(true)
                           }}
-                          className="rounded border border-slate-800 px-2 py-0.5 font-mono-tabular text-[11px] text-slate-400 transition hover:border-slate-600 hover:text-slate-200"
+                          className="council-citation rounded border border-slate-800 px-2 py-0.5 font-mono-tabular text-[11px] text-slate-400 transition hover:border-slate-600 hover:text-slate-200"
                         >
                           {eid}
                         </button>

@@ -3,14 +3,16 @@ import { useVegaStore } from '../store/useVegaStore'
 import type { VegaDataSource } from './dataSource'
 import { LiveStreamSource } from './liveSource'
 import { mockSource } from './mockSource'
+import { publicDemo } from './publicDemo'
 
-const liveSource = new LiveStreamSource()
+const liveSource = publicDemo ? null : new LiveStreamSource()
 
 function activeSource(): VegaDataSource {
-  return useVegaStore.getState().dataMode === 'LIVE' ? liveSource : mockSource
+  return liveSource && useVegaStore.getState().dataMode === 'LIVE' ? liveSource : mockSource
 }
 
 export function switchDataMode(mode: 'SIMULATED' | 'LIVE', force = false) {
+  if (!liveSource && mode === 'LIVE') return
   const current = useVegaStore.getState().dataMode
   if (current === mode && !force) return
   activeSource().stop()
@@ -18,8 +20,12 @@ export function switchDataMode(mode: 'SIMULATED' | 'LIVE', force = false) {
   activeSource().start()
 }
 
+export function startPublicIncident(host: string) {
+  return mockSource.startPublicIncident(host)
+}
+
 export async function flushLiveWindow() {
-  if (useVegaStore.getState().dataMode === 'LIVE') {
+  if (liveSource && useVegaStore.getState().dataMode === 'LIVE') {
     await liveSource.flushWindow()
   }
 }
@@ -27,7 +33,7 @@ export async function flushLiveWindow() {
 export async function togglePipelinePause() {
   const state = useVegaStore.getState()
   const nextPaused = !state.pipelinePaused
-  if (state.dataMode === 'LIVE') {
+  if (liveSource && state.dataMode === 'LIVE') {
     await liveSource.setPipelinePaused(nextPaused)
     return
   }
