@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="20" fill="#0b1018"/>
+  <g fill="none" stroke="#fbbf78" stroke-linecap="round">
+    <circle cx="50" cy="50" r="44" stroke-width="3.5" stroke-dasharray="28 8 14 6 34 10" opacity=".72"/>
+    <path d="M81.5 14.5A47.5 47.5 0 0 1 95.5 36.5" stroke-width="3"/>
+    <path id="lobe" d="M58 20.1A31 31 0 0 1 79.9 58" stroke-width="10.5"/>
+    <use href="#lobe" transform="rotate(120 50 50)"/>
+    <use href="#lobe" transform="rotate(240 50 50)"/>
+    <path id="pill" d="M48.5 28.6A21.5 21.5 0 0 1 57.2 29.7" stroke-width="5.2"/>
+    <use href="#pill" transform="rotate(120 50 50)"/>
+    <use href="#pill" transform="rotate(240 50 50)"/>
+    <circle cx="50" cy="50" r="16" stroke-width="2.4"/>
+  </g>
+  <circle cx="50" cy="50" r="10.5" fill="#fbbf78"/>
+</svg>
