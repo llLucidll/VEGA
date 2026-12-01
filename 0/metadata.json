@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.13.4",
+  "checkpoint_id": "01M8QEGQE99KQW4R74DZDGVZMQ",
+  "session_id": "01a22e64-6210-70eb-b823-50e8dbd29f54",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-01T00:01:50.303537747Z",
+  "branch": "public-vega-demo",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [],
+  "agent": "Pi",
+  "model": "gpt-6.2-sol",
+  "turn_id": "11352586cb16",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 16892,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 870400,
+    "output_tokens": 1436,
+    "api_call_count": 8
+  },
+  "session_token_usage": {
+    "input_tokens": 366273,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 6512768,
+    "output_tokens": 29593,
+    "api_call_count": 122
+  },
+  "redaction": {
+    "replacements": 10,
+    "layers": {
+      "betterleaks": 4,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 10,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 25
+  }
+}
