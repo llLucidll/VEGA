@@ -104,6 +104,7 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
     }
     let measuredNodes: MonitoredNode[] | undefined
     let positions = new Map<string, GlobePoint>()
+    let backdropOrigin = ''
 
     const canInteract = () => useVegaStore.getState().stage === 'panopticon'
     const movePan = (dx: number, dy: number) => {
@@ -115,15 +116,6 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       }
       pan.current.x = Math.max(-limitX, Math.min(limitX, pan.current.x + dx / camera.zoom))
       pan.current.y = Math.max(-limitY, Math.min(limitY, pan.current.y + dy / camera.zoom))
-    }
-
-    const onWheel = (event: WheelEvent) => {
-      if (!canInteract() || event.ctrlKey || event.metaKey) return
-      event.preventDefault()
-      if (drag) return
-      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? size.height : 1
-      const horizontal = event.shiftKey && event.deltaX === 0
-      movePan((horizontal ? event.deltaY : event.deltaX) * scale, horizontal ? 0 : event.deltaY * scale)
     }
 
     const localPoint = (event: PointerEvent): Point => {
@@ -234,7 +226,6 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
       event.preventDefault()
     }
 
-    el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('pointerdown', onPointerDown)
     el.addEventListener('pointermove', onPointerMove)
     el.addEventListener('pointerleave', onPointerLeave)
@@ -335,6 +326,12 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
 
       origin.x = size.width / 2 - cameraX * camera.zoom
       origin.y = size.height / 2 - cameraY * camera.zoom
+      // Anchor the halo and its grid cutout to the same projected center as the mesh.
+      const plotCenter = `${origin.x.toFixed(1)}px ${origin.y.toFixed(1)}px`
+      if (plotCenter !== backdropOrigin) {
+        el.style.setProperty('--plot-center', plotCenter)
+        backdropOrigin = plotCenter
+      }
       const toScreen = (wx: number, wy: number) => ({
         sx: origin.x + wx * camera.zoom,
         sy: origin.y + wy * camera.zoom,
@@ -491,7 +488,6 @@ export function PanopticonCanvas({ ref }: { ref: Ref<PanopticonHandle> }) {
         endDrag(pointerId)
         if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId)
       }
-      el.removeEventListener('wheel', onWheel)
       el.removeEventListener('pointerdown', onPointerDown)
       el.removeEventListener('pointermove', onPointerMove)
       el.removeEventListener('pointerleave', onPointerLeave)
