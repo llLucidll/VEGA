@@ -1,0 +1,198 @@
+.flight-shell {
+  --flight-bg: #101111;
+  --flight-panel: #171818;
+  --flight-line: #30312e;
+  --flight-ink: #f0ede4;
+  --flight-muted: #a4a39b;
+  --flight-amber: #ffbd79;
+  --flight-mono: var(--font-mono);
+  --flight-rail-width: 260px;
+  --flight-dock: 68px;
+  background: var(--flight-bg);
+  color: var(--flight-ink);
+}
+
+.flight-shell :is(button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--flight-amber);
+  outline-offset: -2px;
+}
+
+.flight-header, .flight-metrics, .flight-rail, .flight-recorder, .flight-evidence {
+  background: var(--flight-panel);
+  border-color: var(--flight-line);
+}
+
+.flight-header, .flight-identity, .flight-header-actions, .flight-button {
+  display: flex;
+  align-items: center;
+}
+
+.flight-header {
+  justify-content: space-between;
+  height: 65px;
+  padding-inline: 24px;
+  border-bottom: 1px solid var(--flight-line);
+}
+.flight-identity { gap: 17px; }
+.flight-identity .flight-kicker { border-left: 1px solid var(--flight-line); padding-left: 17px; }
+.flight-header-actions { gap: 8px; }
+.flight-brand { padding-block: 8px; color: var(--flight-ink); cursor: pointer; }
+.flight-brand:hover { color: var(--flight-amber); }
+.flight-kicker { color: var(--flight-muted); font: 10px/1.45 var(--flight-mono); letter-spacing: .1em; text-transform: uppercase; }
+.flight-kicker span { color: var(--flight-amber); }
+.flight-button {
+  gap: 7px;
+  justify-content: center;
+  width: fit-content;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid #41423c;
+  background: #20211f;
+  color: var(--flight-ink);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .18s, background-color .18s;
+}
+.flight-button:hover { border-color: var(--flight-amber); background: #2e2821; }
+.flight-button svg { color: var(--flight-amber); flex: none; }
+.flight-button kbd { padding-inline-start: 5px; color: var(--flight-muted); font: 9px var(--flight-mono); }
+
+.flight-metrics { border-bottom: 1px solid var(--flight-line); overflow-x: auto; scrollbar-width: thin; }
+.flight-metrics dl { display: flex; min-width: max-content; }
+.flight-metric {
+  min-height: 34px;
+  padding-inline: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-right: 1px solid var(--flight-line);
+  white-space: nowrap;
+  font: 11px var(--flight-mono);
+}
+.flight-metric:first-child { padding-inline: 24px; }
+.flight-metric dt { color: var(--flight-muted); }
+.flight-metric dd { color: var(--flight-ink); }
+
+.flight-rail {
+  position: absolute;
+  inset: var(--flight-top) auto var(--flight-dock) 0;
+  width: var(--flight-rail-width);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--flight-line);
+}
+.flight-rail-head { padding: 24px 18px 14px; border-bottom: 1px solid var(--flight-line); }
+.flight-rail-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; }
+.flight-rail-heading h2 { font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
+.flight-count { padding: 3px 6px; border: 1px solid var(--flight-line); font: 11px var(--flight-mono); color: var(--flight-amber); }
+.flight-rail-empty { display: flex; gap: 9px; padding: 18px; color: var(--flight-muted); font-size: 12px; overflow: auto; }
+.flight-rail-empty > svg { flex-shrink: 0; color: var(--flight-amber); }
+.flight-rail-empty strong, .flight-recorder-label strong { font-size: 13px; font-weight: 600; color: var(--flight-ink); }
+.flight-rail-empty p { margin-top: 5px; }
+.flight-incident-brief { padding: 15px 18px; overflow: auto; }
+.flight-incident-brief h3 { margin-block: 5px; font-size: 15px; font-weight: 600; }
+.flight-incident-brief p { margin-block: 0 9px; color: var(--flight-muted); font-size: 12px; line-height: 1.45; }
+.flight-incident-brief [data-resolved='true'] { color: #86efac; }
+.flight-queue { overflow: auto; }
+.flight-queue button {
+  display: block;
+  width: 100%;
+  padding: 10px 13px 11px 16px;
+  border-bottom: 1px solid var(--flight-line);
+  border-left: 2px solid transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s;
+}
+.flight-queue button:hover, .flight-queue button[aria-pressed=true] { background: #2a251f; border-left-color: var(--flight-amber); }
+.flight-queue-meta, .flight-queue-title { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+.flight-queue-meta { color: var(--flight-muted); font: 10px var(--flight-mono); }
+.flight-queue-title { margin-top: 6px; overflow-wrap: anywhere; font-size: 13px; line-height: 1.3; }
+.flight-queue-title svg { color: var(--flight-amber); flex: none; }
+.flight-rail-foot { margin-top: auto; display: flex; justify-content: space-between; padding: 12px 18px; border-top: 1px solid var(--flight-line); font: 12px var(--flight-mono); }
+
+.flight-plot { position: absolute; inset: 0; }
+.flight-plot[data-workspace=true] {
+  inset: var(--flight-top) 0 var(--flight-dock) var(--flight-rail-width);
+  background: radial-gradient(ellipse at 50% 50%, #22231f, transparent 74%), var(--flight-bg);
+}
+.flight-plot-header { position: absolute; top: 22px; left: 24px; pointer-events: none; }
+.flight-plot-header h1 { margin-block: 3px 5px; font-size: clamp(24px, 3vw, 38px); line-height: 1.05; font-weight: 600; letter-spacing: -.045em; }
+.flight-plot-caption { display: flex; gap: 7px; align-items: center; font: 11px var(--flight-mono); color: var(--flight-muted); }
+.flight-plot-caption svg { color: var(--flight-amber); }
+.flight-node { transition: opacity .24s, border-color .24s; }
+.flight-node:not(.vega-core) { border-radius: 2px; background: #1d1e1d; border-color: #484943; box-shadow: none; }
+.flight-node:not(.vega-core):hover { border-color: var(--flight-amber); }
+.flight-node[data-muted=true] { opacity: .42; }
+.flight-node[data-muted=true]:is(:hover, :focus-visible) { opacity: 1; }
+.flight-node[data-alert=true] { border-color: #bb675b; }
+.flight-node[data-inspected=true] { border-color: var(--flight-amber); }
+.flight-lock {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+  border: 1px solid var(--flight-amber);
+  clip-path: polygon(0 0, 12px 0, 12px 3px, calc(100% - 12px) 3px, calc(100% - 12px) 0, 100% 0, 100% 12px, calc(100% - 3px) 12px, calc(100% - 3px) calc(100% - 12px), 100% calc(100% - 12px), 100% 100%, calc(100% - 12px) 100%, calc(100% - 12px) calc(100% - 3px), 12px calc(100% - 3px), 12px 100%, 0 100%, 0 calc(100% - 12px), 3px calc(100% - 12px), 3px 12px, 0 12px);
+  animation: flight-lock-in .52s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes flight-lock-in { from { opacity: 0; transform: scale(1.34); } to { opacity: 1; transform: scale(1); } }
+
+.flight-recorder { border-top: 1px solid var(--flight-line); }
+.flight-recorder-strip { height: calc(var(--flight-dock) - 1px); display: flex; gap: 17px; align-items: center; padding-inline: 18px; }
+.flight-recorder-label { width: calc(var(--flight-rail-width) - 36px); flex: none; display: flex; gap: 10px; align-items: center; }
+.flight-recorder-label svg { color: var(--flight-amber); }
+.flight-recorder-status { min-width: 122px; color: var(--flight-muted); font: 11px/1.4 var(--flight-mono); }
+.flight-recorder-status[data-review=true] { color: var(--flight-amber); }
+.flight-recorder-status span { display: block; font-size: 10px; color: var(--flight-muted); }
+.flight-wave { min-width: 0; height: 36px; flex: 1; display: flex; gap: 3px; align-items: stretch; padding-inline: 6px; background: repeating-linear-gradient(90deg, #292a27 0 1px, transparent 1px 36px), linear-gradient(transparent 49%, #44433b 49% 52%, transparent 52%); }
+.flight-wave button { flex: 1; min-width: 0; max-width: 18px; display: grid; align-items: center; cursor: pointer; }
+.flight-wave button span { height: 8px; background: #77796f; transition: height .18s, background-color .18s; animation: flight-wave-in .3s ease-out both; }
+.flight-wave button:nth-child(3n) span { height: 13px; }
+.flight-wave button[data-flagged=true] span { height: 22px; background: #b37348; }
+.flight-wave button[data-active=true] span, .flight-wave button:hover span { height: 32px; background: var(--flight-amber); }
+@keyframes flight-wave-in { from { transform: scaleY(.12); } to { transform: scaleY(1); } }
+.flight-recorder-expanded { max-height: 50dvh; border-color: var(--flight-line); }
+.flight-evidence {
+  top: calc(var(--flight-top) + 10px);
+  bottom: calc(var(--flight-dock) + 10px);
+  border-color: var(--flight-line);
+  background: var(--flight-panel);
+  box-shadow: -12px 0 36px #0005;
+}
+
+@media (max-width: 959px) {
+  .flight-shell { --flight-rail-width: 0px; --flight-mobile-queue: 138px; }
+  .flight-rail { inset: var(--flight-top) 0 auto; height: var(--flight-mobile-queue); width: auto; border-right: 0; border-bottom: 1px solid var(--flight-line); }
+  .flight-rail-head { padding: 8px 12px 5px; }
+  .flight-rail-heading h2 { font-size: 16px; }
+  .flight-rail-empty { padding: 7px 12px; }
+  .flight-rail-empty p { display: none; }
+  .flight-rail-empty .flight-button { margin-top: 4px; }
+  .flight-rail-foot { display: none; }
+  .flight-incident-brief { padding: 7px 12px; }
+  .flight-incident-brief h3 { display: inline; margin-inline-start: 8px; font-size: 12px; }
+  .flight-incident-brief .flight-kicker { display: inline; }
+  .flight-incident-brief p:not([role='status']) { display: none; }
+  .flight-incident-brief p { margin-block: 2px 4px; }
+  .flight-queue { display: flex; flex: 1; }
+  .flight-queue li { flex: 0 0 180px; border-right: 1px solid var(--flight-line); }
+  .flight-queue button { height: 100%; padding: 6px 8px; }
+  .flight-plot[data-workspace=true] { top: calc(var(--flight-top) + var(--flight-mobile-queue)); }
+  .flight-plot-header { top: 10px; left: 12px; }
+  .flight-recorder-label { width: auto; }
+  .flight-evidence { top: auto; height: min(42dvh, calc(100% - var(--flight-top) - var(--flight-mobile-queue) - var(--flight-dock) - 16px)); }
+}
+@media (max-width: 520px) {
+  .flight-header { height: 52px; padding-inline: 10px; }
+  .flight-identity .flight-kicker, .flight-button kbd, .flight-recorder-label > svg { display: none; }
+  .flight-recorder-strip { padding-inline: 10px; gap: 8px; }
+  .flight-recorder-status { min-width: 0; font-size: 10px; max-width: 75px; }
+  .flight-recorder-label strong { font-size: 12px; }
+  .flight-wave { gap: 1px; padding-inline: 0; }
+  .flight-evidence { right: 8px; max-width: calc(100vw - 16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-shell *, .flight-shell *::before { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}

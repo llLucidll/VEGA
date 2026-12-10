@@ -91,7 +91,7 @@ interface VegaState {
   setPlaybackSpeed: (speed: number) => void
   setElapsedMs: (ms: number) => void
   tickTtl: (deltaSec: number) => void
-  pushEvent: (event: StoredEvent) => void
+  pushEvent: (event: StoredEvent, ambientLimit?: number) => void
   pushFinding: (finding: ScoutFinding) => void
   markEventsSuspicious: (eventIds: string[]) => void
   upsertWindow: (window: Window) => void
@@ -275,7 +275,7 @@ export const useVegaStore = create<VegaState>((set) => ({
       ttlSecondsRemaining: Math.max(0, state.ttlSecondsRemaining - deltaSec),
     })),
 
-  pushEvent: (event) =>
+  pushEvent: (event, ambientLimit) =>
     set((state) => {
       if (state.events.some((e) => e.event_id === event.event_id)) return state
       let nodes = state.nodes
@@ -303,7 +303,17 @@ export const useVegaStore = create<VegaState>((set) => ({
           },
         ]
       }
-      return { events: [...state.events, event], nodes, edges }
+      let events = [...state.events, event]
+      if (ambientLimit !== undefined) {
+        const expired = events.filter((item) => item.run_id === 'workspace-stream').slice(0, -ambientLimit)
+        if (expired.length) {
+          const ids = new Set(expired.map((item) => item.event_id))
+          events = events.filter((item) => !ids.has(item.event_id))
+          const cursor = events.findIndex((item) => item.event_id === state.selectedEventId)
+          return { events, nodes, edges, selectedEventId: cursor < 0 ? null : state.selectedEventId, chronosCursorIndex: cursor < 0 ? null : cursor }
+        }
+      }
+      return { events, nodes, edges }
     }),
 
   pushFinding: (finding) =>
@@ -386,7 +396,7 @@ export const useVegaStore = create<VegaState>((set) => ({
     set((state) => ({ observerMessages: [...state.observerMessages, msg] })),
   setPresenterOpen: (presenterOpen) => set({ presenterOpen }),
   setZoomPercent: (percent) =>
-    set({ zoomPercent: Math.max(50, Math.min(100, Math.round(percent))) }),
+    set({ zoomPercent: Math.max(50, Math.min(150, Math.round(percent))) }),
 
   appendWardenAudit: (entry) =>
     set((state) => {

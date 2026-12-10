@@ -116,16 +116,16 @@ class TypeSafeJevEvaluator:
                             ),
                             criteria={
                                 "quarantine_host": (
-                                    "Isolate the host network egress because the host is staging archives, "
-                                    "running malicious commands, or exfiltrating data over the network."
+                                    "Isolate host network egress only, when staging or exfiltration occurred "
+                                    "without Vault access or credential abuse."
                                 ),
                                 "revoke_credentials": (
-                                    "Revoke/block the user's Auth0 and Vault credentials because tokens, "
-                                    "secrets, or Vault access were abused without broader host compromise."
+                                    "Revoke Auth0 and Vault credentials only, when tokens or secrets were abused "
+                                    "without host archive staging or outbound exfiltration."
                                 ),
                                 "quarantine_and_revoke": (
-                                    "Both isolate the host network egress AND revoke/block Auth0/Vault "
-                                    "credentials because both secret/credential abuse and host exfiltration occurred."
+                                    "Both isolate host network egress AND revoke Auth0/Vault credentials "
+                                    "when both secret/Vault access and host staging or exfiltration occurred."
                                 ),
                                 "escalate_human": (
                                     "Do not automate containment; evidence is ambiguous, incomplete, "
@@ -278,6 +278,7 @@ class JevWardenService:
             }
             for e in events
             if e.source_id in target_set
+            and not ("top_processes" in e.payload and "cmd" not in e.payload)
         ][-20:]
         return {
             "target_hosts": target_hosts,

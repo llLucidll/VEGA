@@ -54,8 +54,8 @@ function useStill() {
   return Boolean(reduceMotion) || alreadyPlayed
 }
 
-const skin = 'rounded-lg border border-slate-800 bg-slate-950/60'
-const blank = 'rounded-lg border border-slate-800 bg-slate-900/70'
+const skin = 'oracle-card-face rounded-lg border border-slate-800 bg-slate-950/60'
+const blank = 'oracle-card-back rounded-lg border border-slate-800 bg-slate-900/70'
 const label = 'font-display text-[10px] tracking-[0.04em] text-slate-500 lowercase'
 const hidden: CSSProperties = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }
 
@@ -195,7 +195,7 @@ function VerdictLine({ assessment: a }: { assessment: OracleAssessment }) {
       initial={still ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE }}
-      className="px-3 font-display text-[15px] leading-relaxed text-slate-500"
+      className="oracle-verdict px-3 font-display text-[15px] leading-relaxed text-slate-500"
     >
       {groups.length
         ? groups.map((g, i) => (
