@@ -91,6 +91,10 @@
 .flight-rail-empty > svg { flex-shrink: 0; color: var(--flight-amber); }
 .flight-rail-empty strong, .flight-recorder-label strong { font-size: 13px; font-weight: 600; color: var(--flight-ink); }
 .flight-rail-empty p { margin-top: 5px; }
+.flight-incident-brief { padding: 15px 18px; overflow: auto; }
+.flight-incident-brief h3 { margin-block: 5px; font-size: 15px; font-weight: 600; }
+.flight-incident-brief p { margin-block: 0 9px; color: var(--flight-muted); font-size: 12px; line-height: 1.45; }
+.flight-incident-brief [data-resolved='true'] { color: #86efac; }
 .flight-queue { overflow: auto; }
 .flight-queue button {
   display: block;
@@ -167,6 +171,11 @@
   .flight-rail-empty p { display: none; }
   .flight-rail-empty .flight-button { margin-top: 4px; }
   .flight-rail-foot { display: none; }
+  .flight-incident-brief { padding: 7px 12px; }
+  .flight-incident-brief h3 { display: inline; margin-inline-start: 8px; font-size: 12px; }
+  .flight-incident-brief .flight-kicker { display: inline; }
+  .flight-incident-brief p:not([role='status']) { display: none; }
+  .flight-incident-brief p { margin-block: 2px 4px; }
   .flight-queue { display: flex; flex: 1; }
   .flight-queue li { flex: 0 0 180px; border-right: 1px solid var(--flight-line); }
   .flight-queue button { height: 100%; padding: 6px 8px; }

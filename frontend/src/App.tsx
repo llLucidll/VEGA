@@ -21,13 +21,7 @@ export function App() {
   const stage = useVegaStore((s) => s.stage)
   const selectedNode = useVegaStore((s) => s.selectedNodeId)
   const isWorkspace = stage === 'panopticon' || stage === 'ghost_protocol'
-  const wardenDecisionId = useVegaStore((s) => s.wardenDecision?.decision_id)
   const setStage = useVegaStore((s) => s.setStage)
-
-  useEffect(() => {
-    // Open the Warden view once per decision; execution updates don't interrupt navigation.
-    if (wardenDecisionId) setStage('blackout')
-  }, [wardenDecisionId, setStage])
 
   useEffect(() => {
     // The public build never connects to a live backend; local builds still start live.

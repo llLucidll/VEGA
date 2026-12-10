@@ -81,6 +81,9 @@ export function BlackoutOverlay() {
               <span className="warden-protocol">Blackout protocol</span>
             </div>
             <div className="flight-header-actions flex-wrap">
+              <button type="button" onClick={() => setStage('panopticon')} className="flight-button">
+                <ArrowLeft aria-hidden="true" size={14} /> Topology
+              </button>
               <button type="button" onClick={() => setStage('council')} className="flight-button">
                 <ArrowLeft aria-hidden="true" size={14} /> Council
               </button>
