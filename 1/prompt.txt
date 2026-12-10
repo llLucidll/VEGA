@@ -1,0 +1,17 @@
+remember the live demo we deployed at vega.looosid.com?
+
+---
+
+currently theres a button "Show Sample Incident" on the left that does nothing
+
+---
+
+start the local server lemme see the incident UI changes
+
+---
+
+what are the incident UI changes between this and deployed? i notice nothing except the button works
+
+---
+
+ah okay, yeah deploy this entire PR to the repo and then deploy it to vega.looosid.com as well
